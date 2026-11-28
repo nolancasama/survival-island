@@ -20,9 +20,7 @@ moved to the end of the story) are **live** since 2026-11-29 (PR #5, merge `88a5
    quarter-second steps); chapter2 + chapter3 specs 7/7 on GPU, typecheck and unit tests pass.
 
 **Done:** merged, deployed, live bundle checked (Upper Stream, `chapter-three`, "The tank is full").
-**Left:** remove the two Playwright lines (`npx playwright install …`, `npm run e2e`) from `.github/workflows/check-pr.yml`
-(decision 2026-11-29). The `gh` token lacks the `workflow` scope, so push it after `gh auth refresh -s workflow`
-or edit it in GitHub's web editor.
+PR CI is light (unit tests + build); run `npm run e2e` locally before merging.
 
 ## What Changed (2026-11-28)
 
