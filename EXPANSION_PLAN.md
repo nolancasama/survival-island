@@ -1,43 +1,34 @@
 # Survival Island — Expansion Plan
 
-This file holds the long-term expansion direction supplied on 2026-11-23
-(Part B, verbatim) and Claude's review of it with the technical roadmap for
-Milestones 0–3 (Part A).
+Part A records the original technical roadmap for Milestones 0–3. Part B
+contains the expansion direction supplied on 2026-11-23, with an updated
+milestone outline. See `CURRENT_STATE.md` for the implementation checkpoint
+and `DESIGN_DECISIONS.md` for the decisions behind it.
 
-**What is built and what is proposed.** Milestones 1–3 are implemented as
-**Chapter 2: A Better Camp** (Days 6–8) and Milestone 4 as **Chapter 3:
-Running Water** (Days 9–10). Everything in Part B from Milestone 5 on is
-proposed direction only. What is actually built and verified is listed in
-`CURRENT_STATE.md`, and the decisions behind it are in `DESIGN_DECISIONS.md`
-("2026-11-23 — Chapter 2 (Milestones 1–3) design" and "2026-11-28 — Narrative
-correction and Chapter 3 (Milestone 4) design").
-
-## The corrected story (2026-11-28)
-
-The Day 5 helicopter rescue contradicted the expanded story, so it was moved
-to the end. Day 5 now ends with a radio call that does not get through, and
-from the clifftop the survivors see shipwreck debris in the next cove; Kai
-suggests making the camp better while they wait for another chance. The rescue
-code (helicopter, landing shot, music, the `rescued` fact) is kept for the
-final chapter.
+## Story progression (2026-11-29)
 
 | Stage (Part B §10) | Chapters | Status |
 | --- | --- | --- |
-| 1 Survive | Chapter 1, Days 1–5 (ends with the failed radio and the cove seen from the clifftop) | built |
-| 2 Build a Home | Chapter 2, Days 6–8 (box, rack, rain catcher); Chapter 3, Days 9–10 (Upper Stream, pipes, tank) | built |
+| 1 Survive | Chapter 1, Days 1–3 (survival basics, ending with Kai spotting the shipwreck's boxes) | built |
+| 2 Build a Home | Chapter 2, Days 4–6 (box, rack, rain catcher, Milestones 1–3) | built |
+| 2 Build a Home | Chapter 3, Days 7–8 (Upper Stream, pipes, tank, Milestone 4) | built |
+| Free play | Day 9 onward | built |
 | 2 Build a Home (cont.) | Better housing (Milestone 5) | proposed |
-| 3 Discover Other Survivors | Milestone 6 onward | proposed |
+| 3 Discover Other Survivors | First additional survivor (Milestone 6) | proposed |
 | 4–5 Village and Ingenious Settlement | Milestones 7–11 | proposed |
-| 6 Rescue | Milestone 12: restore the radio, signals, the helicopter rescue (already built, waiting) | proposed |
+| 6 Rescue | Final Rescue (Milestone 12) absorbs the preserved developer Finale | proposed |
 
-Each chapter is one classroom lesson (about 30–35 minutes of play in
-classroom mode); the title has teacher starts for Chapters 2 and 3. The
-superseded A1/A2 notes below ("Chapter 2 after the rescue") are kept as the
-record of the earlier decision.
+The title offers teacher starts for Chapters 2 and 3. The former cave and
+clifftop days are playable through the developer picker as **Finale: Discover**
+and **Finale: Escape**. The preserved sequence ends with a working radio call
+and helicopter rescue. Normal story progression goes from Chapter 3 to free play.
 
 ---
 
 # Part A — Review and roadmap (2026-11-23)
+
+This section records the original implementation plan and uses its original
+day numbers and rescue placement. The story table above is current.
 
 ## A1. Verdict
 
@@ -185,7 +176,7 @@ design decisions and code.
 
 ---
 
-# Part B — The master plan (verbatim, as supplied 2026-11-23)
+# Part B — The master plan (2026-11-23)
 
 # Survival Island — Expansion Master Plan
 
@@ -729,13 +720,13 @@ Focus on:
 
 ---
 
-# Part III — Future Milestones (Outline Only)
+# Part III — Milestone Outline (updated 2026-11-29)
 
-The following are planned directions, not implementation-ready specifications.
-
-**Milestone 4 — Upper Stream and Water Distribution** *(built as Chapter 3, Days 9–10; see DESIGN_DECISIONS.md 2026-11-28)*
+**Milestone 4 — Upper Stream and Water Distribution** *(built as Chapter 3, Days 7–8)*
 
 Explore the waterfall and upstream area. Introduce bamboo channels, elevation differences and a simple gravity-fed water network.
+
+Milestones 5–12 are proposals. Their exact day and chapter numbers remain open.
 
 **Milestone 5 — Better Housing**
 
@@ -765,9 +756,11 @@ Construct a waterwheel and connect it to useful workshop equipment.
 
 Support modular devices combining mechanical motion, water flow, cargo transport and simple automation.
 
-**Milestone 12 — Expanded Rescue Story**
+**Milestone 12 — Final Rescue**
 
-Restore the radio, establish rescue signals and develop the final rescue sequence while allowing continued settlement play.
+Integrate the preserved developer Finale into the expanded story. Its existing
+cave discovery, clifftop signal fire, working radio and helicopter sequence
+provide the rescue. Continue settlement play after the ending.
 
 The order may change based on implementation difficulty and gameplay testing.
 

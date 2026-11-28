@@ -3,7 +3,9 @@ import { continueGame, newGame, retryStartupMicrophone, startAtDay, startChapter
 import { useEffect, useState } from "react";
 import { nextDay } from "../game/flow/days";
 import { PHRASES } from "../game/logic/english";
-import { chapterEndingOn, dayDef, LAST_STORY_DAY } from "../game/logic/quest";
+import {
+  chapterEndingOn, dayDef, FINALE_CAVE_DAY, FINALE_ESCAPE_DAY, FIRST_FREE_DAY, isFinaleDay, LAST_STORY_DAY, nextDayNumber
+} from "../game/logic/quest";
 import { Icon, type IconId } from "./icons";
 import { updateSettings } from "./Settings";
 
@@ -78,18 +80,19 @@ function ClassroomMode() {
 
 /** The day picker is for teachers and testing: only with ?debug=1 in the address. */
 const DEBUG_DAYS = typeof location !== "undefined" && new URLSearchParams(location.search).get("debug") === "1";
+const DEBUG_STARTS = [...Array.from({ length: FIRST_FREE_DAY }, (_, i) => i + 1), FINALE_CAVE_DAY, FINALE_ESCAPE_DAY];
 
 /** Debug: start any day's morning as if the days before it were played (Day 1 is the normal start). */
 function DebugDays() {
   if (!DEBUG_DAYS) return null;
   return (
     <div className="debug-days" data-testid="debug-days">
-      <span className="debug-days-label">Debug: start at day <small>(replaces the saved game)</small></span>
+      <span className="debug-days-label">Debug: choose a start <small>(replaces the saved game)</small></span>
       <div className="debug-days-buttons">
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((day) => (
+        {DEBUG_STARTS.map((day) => (
           <button key={day} type="button" className="secondary" data-testid={`debug-day-${day}`}
             onClick={() => void (day === 1 ? newGame() : startAtDay(day))}>
-            {day}
+            {isFinaleDay(day) ? dayDef(day).en : day}
           </button>
         ))}
       </div>
@@ -145,13 +148,12 @@ const DAY_DONE: Record<number, { en: string; ja: string; icon: IconId }> = {
   1: { en: "You found food, met Kai and made a fire.", ja: "たべものを みつけて、カイに あって、火を つけたね！", icon: "fire" },
   2: { en: "You made an axe, opened the forest and built a tent.", ja: "おのを つくって、もりを ひらいて、テントを たてたね！", icon: "shelter" },
   3: { en: "You built a bridge, found water and cooked a fish.", ja: "はしを つくって、みずを みつけて、さかなを やいたね！", icon: "grilledFish" },
-  4: { en: "You explored the cave and found an old radio.", ja: "どうくつを たんけんして、ふるい ラジオを みつけたね！", icon: "radio" },
-  5: { en: "You called for help. Now let's make our camp better!", ja: "たすけを よんだね。 こんどは キャンプを もっと よく しよう！", icon: "radio" },
-  6: { en: "You found the cove and brought a big box to camp.", ja: "いりえを みつけて、おおきな はこを キャンプに はこんだね！", icon: "box" },
-  7: { en: "You cut bamboo, built a strong rack and dried a fish.", ja: "たけを きって、じょうぶな ほしだなを つくって、さかなを ほしたね！", icon: "driedFish" },
-  8: { en: "You caught the rain and boiled safe water.", ja: "あまみずを ためて、あんぜんな みずを わかしたね！", icon: "rain" },
-  9: { en: "You found the waterfall and made your first pipe.", ja: "たきを みつけて、はじめての パイプを つくったね！", icon: "waterfall" },
-  10: { en: "You built a pipe to camp. Water comes every day!", ja: "キャンプまで パイプを つくったね。 まいにち みずが くるよ！", icon: "tank" }
+  4: { en: "You found the cove and brought a big box to camp.", ja: "いりえを みつけて、おおきな はこを キャンプに はこんだね！", icon: "box" },
+  5: { en: "You cut bamboo, built a strong rack and dried a fish.", ja: "たけを きって、じょうぶな ほしだなを つくって、さかなを ほしたね！", icon: "driedFish" },
+  6: { en: "You caught the rain and boiled safe water.", ja: "あまみずを ためて、あんぜんな みずを わかしたね！", icon: "rain" },
+  7: { en: "You found the waterfall and made your first pipe.", ja: "たきを みつけて、はじめての パイプを つくったね！", icon: "waterfall" },
+  8: { en: "You built a pipe to camp. Water comes every day!", ja: "キャンプまで パイプを つくったね。 まいにち みずが くるよ！", icon: "tank" },
+  [FINALE_CAVE_DAY]: { en: "You explored the cave and found an old radio.", ja: "どうくつを たんけんして、ふるい ラジオを みつけたね！", icon: "radio" }
 };
 
 /** "Day 2: Make Camp" -> ["Day 2", "Make Camp"]. */
@@ -168,12 +170,13 @@ export function DayEndScreen() {
   const said = useGame((s) => s.said);
   const rescued = useGame((s) => s.rescued);
   if (screen !== "dayEnd") return null;
-  // The rescue card is the ending of the whole story (kept for the final chapter).
-  const rescue = rescued;
+  const finale = isFinaleDay(day);
+  const rescue = day === FINALE_ESCAPE_DAY && rescued;
   const chapter = rescue ? null : chapterEndingOn(day);
   const sentences = rescue ? said : daySaid;
   const done = DAY_DONE[day] ?? { en: "You explored the island.", ja: "しまを たんけんしたね！", icon: "moon" as IconId };
-  const next = dayDef(day + 1);
+  const nextDayId = nextDayNumber(day);
+  const next = dayDef(nextDayId);
   // "New" only means something next to sentences used before (on Day 1 everything is new).
   const showNew = rescue || daySaid.some((id) => !dayNew.includes(id));
   const nextChapter = chapter && day < LAST_STORY_DAY ? chapter.n + 1 : null;
@@ -183,7 +186,9 @@ export function DayEndScreen() {
       ? { en: `Chapter ${nextChapter} →`, ja: `だい${nextChapter}しょうへ`, id: "next-chapter" }
       : chapter
         ? { en: "Keep playing →", ja: "あそびを つづける", id: "next-chapter" }
-        : { en: `Day ${day + 1} →`, ja: `${day + 1}にちめへ`, id: "next-day" };
+        : isFinaleDay(nextDayId)
+          ? { en: `${next.en} →`, ja: `${next.ja}へ`, id: "next-day" }
+          : { en: `Day ${nextDayId} →`, ja: `${nextDayId}にちめへ`, id: "next-day" };
   return (
     <div className="dayend ui" data-testid="dayend" data-rescue={rescue || undefined} data-chapter={chapter?.n}>
       <div className="dayend-card">
@@ -192,8 +197,8 @@ export function DayEndScreen() {
         </div>
         {chapter && <p className="dayend-chapter" data-testid="chapter-done">{`Chapter ${chapter.n}: ${chapter.en}`}<Ja>{`だい${chapter.n}しょう ${chapter.ja}`}</Ja></p>}
         <h2>
-          {rescue ? "Rescued!" : chapter ? `Chapter ${chapter.n} complete!` : `Day ${day} complete!`}
-          <Ja>{rescue ? "たすかった！" : chapter ? `だい${chapter.n}しょう クリア！` : `${day}にちめ クリア！`}</Ja>
+          {rescue ? "Rescued!" : chapter ? `Chapter ${chapter.n} complete!` : `${finale ? dayDef(day).en : `Day ${day}`} complete!`}
+          <Ja>{rescue ? "たすかった！" : chapter ? `だい${chapter.n}しょう クリア！` : `${finale ? dayDef(day).ja : `${day}にちめ`} クリア！`}</Ja>
         </h2>
         <p className="dayend-sub">
           {rescue ? "You and Kai made it home!" : done.en}
@@ -213,8 +218,8 @@ export function DayEndScreen() {
         </ul>
         {!rescue && (
           <p className="next-day">
-            {`Next: ${next.steps.length ? next.en : `Day ${day + 1}`}`}
-            <Ja>{next.steps.length ? `つぎは ${next.ja}` : `つぎは ${day + 1}にちめ`}</Ja>
+            {`Next: ${next.steps.length ? next.en : `Day ${nextDayId}`}`}
+            <Ja>{next.steps.length ? `つぎは ${next.ja}` : `つぎは ${nextDayId}にちめ`}</Ja>
           </p>
         )}
         <div className="title-buttons">
@@ -233,12 +238,12 @@ export function DayTitle() {
   const n = useGame((s) => s.dayTitle);
   if (n === null) return null;
   const def = dayDef(n);
-  const [, name] = def.steps.length ? splitTitle(def.en) : ["", "Explore the island!"];
+  const [label, name] = def.steps.length ? splitTitle(def.en) : [`Day ${n}`, "Explore the island!"];
   const ja = def.steps.length ? def.ja : "じゆうに たんけん";
   return (
     <div className="day-title" data-testid="day-title" key={n}>
       <div>
-        <span className="day-n">Day {n}</span>
+        <span className="day-n">{label}</span>
         <span className="day-name">{name}</span>
         <Ja>{ja}</Ja>
       </div>

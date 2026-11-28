@@ -6,14 +6,13 @@ craft, build a camp, help Kai, and turn the camp into a working settlement. Engl
 "Get the wood." to pick up your first log, "I want to make a campfire." to
 craft it, and "I need water." when you are stuck.
 
-**Status:** three chapters, one classroom lesson each. Chapter 1 (Days 1–5)
-goes from the shipwreck to a signal fire on the clifftop, where the old radio
-is too weak to reach anyone and Kai spots the wreck's boxes in the next cove.
-Chapter 2 (Days 6–8) is Shipwreck Cove, the Bamboo Grove and the rain catcher.
-Chapter 3 (Days 9–10) is the Upper Stream: a waterfall, bamboo pipes the
-student designs, and running water at camp. Free play follows from Day 11. The
-helicopter rescue is kept for the final chapter. Classroom mode plays the same
-story with smaller counts and automatic hints. School hardware trials remain.
+The story has three classroom chapters. **Survive** (Days 1–3) begins with
+the shipwreck and ends when Kai spots the wreck's boxes in the next cove.
+**A Better Camp** (Days 4–6) covers Shipwreck Cove, the Bamboo Grove and the
+rain catcher. **Running Water** (Days 7–8) takes students to the Upper Stream
+to design bamboo pipes and bring water to camp. Free play begins on Day 9.
+Classroom mode uses smaller counts and automatic hints. School hardware
+trials remain.
 See `CURRENT_STATE.md`.
 Design decisions and the reasons for them are in `DESIGN_DECISIONS.md`.
 The long-term expansion plan (Robinson Crusoe-style settlement: new areas,
@@ -31,11 +30,6 @@ npm run dev          # http://localhost:5173
 - Use / talk / build / fill / fish / cook / sleep: **E** · Eat or drink the first food in bag order: **F**
 - "I need…": **Q** · Make (craft): **C** · Settings: **Esc**
 - Click water in the bag to drink, or grilled fish to eat. Raw fish needs a lit campfire.
-- Enter the cave with **E** and a torch in the bag; walk into its entrance light to leave.
-  The clock pauses inside. Saving there resumes at the cave mouth with discoveries kept.
-- On Day 5, ask Kai for help at the rockfall, climb the path, then use **E** at
-  the signal pad with a crafted signal fire in your bag. The signal fire goes
-  on this pad; it has no building preview or bag "Put down" action.
 - Speak: press **Space** (or the mic button) once, then say the sentence
 - Placing a building: walk to choose the spot, **R** turns it, **E** puts it down
 - Building a pipe (Chapter 3): **E** at a rock where water spills, or at a pipe's end,
@@ -44,8 +38,8 @@ npm run dev          # http://localhost:5173
   last piece, **Delete** take it off, **E** add a pipe.
 - Touch: left stick, the hand button to use things, the run toggle
 
-The title has teacher starts for **Chapter 2** and **Chapter 3** (each begins
-with the earlier chapters complete); `?debug=1` adds a day picker (Days 1–11).
+The title has teacher starts for **Chapter 2** (Day 4) and **Chapter 3**
+(Day 7). Each begins with the earlier chapters complete.
 
 **Answer by Speaking / Tapping** on the title screen is the teacher's choice.
 Tapping (mic-free) keeps the same progression. Students pick the right
@@ -57,29 +51,28 @@ Settings, switchable during play. It uses smaller recipe and gather counts,
 slower food drain, shorter days and automatic hints after 20 seconds without
 quest progress during live play. The HUD and recipe cards show the active counts.
 
+## Developer Finale
+
+The `?debug=1` title picker offers Days 1–9 plus **Finale: Discover** and
+**Finale: Escape**. These preserved scenes are available through developer
+entry points. The planned final rescue milestone will integrate them into
+the story.
+
+- In Discover, make a torch and use **E** at the cave entrance. Walk into its
+  entrance light to leave. The clock pauses inside, and saving there resumes
+  at the cave mouth with discoveries kept. Sleep to reach Escape.
+- In Escape, ask Kai for help at the rockfall, climb the path and use **E** at
+  the signal pad with a crafted signal fire in your bag. The successful radio
+  call leads to the helicopter rescue and the Rescued card.
+
 ## Test
 
 ```
-npm test             # unit tests (Vitest): inventory, crafting, stats, quest, speech matching, save and world layout;
-                     # Phase 3 pace/phrases/migrations, cave reachability and clock/save behavior,
-                     # reachable session beacons and automatic-hint timing/reset rules
+npm test             # unit tests (Vitest), including quests, crafting, saves and v6 migration
 npm run typecheck    # TypeScript, including the E2E specs
 npm run build        # TypeScript + production bundle
-npm run e2e          # build + Playwright: full Day 1 by speech and by tapping, help ladder, mic blocked,
-                     # interim acceptance, save/resume, beacons, fainting, placement rules;
-                     # Day 2 axe/forest/tent/night; Day 3 tapping, both Kai choices,
-                     # bridge/tool gates, water/fishing/cooking and night resume;
-                     # Day 3-to-4 transition; Day 4 tapping, both torch and inventory answers,
-                     # cave gates, metal/radio, cave save/resume and v2 migration;
-                     # Day 5 tapping, Kai's walk/wait, help command, gathering/crafting,
-                     # climb/pad gates, radio help/water answers, rescue and Day 6;
-                     # Day 5 stage saves and interrupted Kai walks;
-                     # classroom counts (including Day 5), Settings switching and automatic hints;
-                     # normal-speed pose fades, bridge/cave keyboard movement, tent/cup mode/pace matrix;
-                     # Day 5's failed radio, the Chapter 1 card and the kept rescue (hook);
-                     # Chapter 2 Days 6-8; Chapter 3: Day 9 by speech (plan, stairs, too-high pipe fixed),
-                     # Day 10 with keys/buttons (save mid-build, tank, boil), free-play editing and carrying
-npm run shots        # screenshots of a whole playthrough into .tmp/shots (needs `npm run preview -- --port 5287`)
+npm run e2e          # build + Playwright functional tests (see the test map in AGENTS.md)
+npm run shots        # story, Finale and classroom screenshots into .tmp/shots
                      # options: node scripts/shots.mjs <url> 1024x768 --touch --tap
 npm run shots:world  # world/detail views and rendering counts, including wreck, bridge and pickups on slopes
 node scripts/shots-ch3.mjs http://localhost:5287/   # the Upper Stream, pipes and water, and draw-call worst cases
@@ -92,20 +85,21 @@ The read-only `state()` surface includes quest steps and counters, Kai's memory,
 `fishing.phase`, `fishRests` (live seconds left), `freePlay`, clock and sleep state,
 `inCave`, `enteredCave`, `caveBoxOpened`, `classroom`, `stepIdleSeconds` and
 `automaticHintCount`. These expose story and automatic-hint state for acceptance.
-Day 5 adds `kaiStage`, `kaiAt`, `kaiRouteEmpty`, `cliffOpen`, `reachedClifftop`,
+Finale: Escape uses `kaiStage`, `kaiAt`, `kaiRouteEmpty`, `cliffOpen`, `reachedClifftop`,
 `signalLit`, `radioTried`, `rescued`, animation timestamps and `rescue.phase` / `elapsed` /
 `duration`. Prompt speaker/gloss and screen fade are also readable. `chapterThree`
 holds the water network, the laying UI and preview plan, fills, pours, overflows
 and each container's diagnosed problem; `setPipeDir`, `buildLine`, `settleWater`,
-`setContainerWater`, `finishKaiRoute`, `startChapterThree` and `playRescue` drive it.
-`startDay(3)`, `startDay(4)` and `startDay(5)` begin their real mornings with prior
-days' facts; `startDay(5, true)` selects classroom pace. `world()` supplies stable
+`setContainerWater`, `finishKaiRoute` and `startChapterThree` drive it.
+`playRescue` stages the helicopter sequence for testing.
+`startDay(4)` and `startDay(7)` start Chapters 2 and 3 with the prior chapters'
+facts. `startDay(-2)` and `startDay(-1)` begin the Finale mornings. Pass `true`
+as the second argument to select classroom pace. `world()` supplies stable
 target IDs, cave entry/exit coordinates, Kai routes and the cliff/rescue points.
-The screenshot script covers all five days through the Chapter 1 card and Day 6,
-including Kai walking, the rockfall, cliff climb, pad refusal, smoke, the radio
-fading and the cove seen from above, plus a classroom Day 1 pass showing goals, recipe counts
-and an automatic hint. Browser acceptance and screenshot execution belong to
-the controller; Claude performs final aesthetic review.
+The screenshot script covers Chapter 1 through the cove reveal and Chapter 2
+morning, both Finale routes through the rescue, and a Day 1 classroom pass.
+Browser acceptance and screenshot execution belong to the controller.
+Claude performs the final aesthetic review.
 
 ## Deploy
 

@@ -1,5 +1,6 @@
 import { getGame } from "../store";
 import { count } from "../logic/inventory";
+import { CHAPTER_THREE_FIRST_DAY, LAST_STORY_DAY, worldDay } from "../logic/quest";
 import { outgoing } from "../logic/waterworks";
 import { INTAKE_SPOTS, TANGLE, TANGLE_SPOT } from "../world/chapter3";
 import { CONTAINER_SPECS } from "../world/chapter3";
@@ -14,12 +15,12 @@ import type { Candidate } from "./chapter2Focus";
 export function chapterThreeCandidates(): Candidate[] {
   const g = getGame();
   const out: Candidate[] = [];
-  // The fallen bamboo: a story gate from Day 9 (before that it is only scenery).
-  if (!g.stairsOpen && g.quest.day >= 9) {
+  // The fallen bamboo: a story gate from Day 7 (before that it is only scenery).
+  if (!g.stairsOpen && worldDay(g.quest.day) >= CHAPTER_THREE_FIRST_DAY) {
     out.push({ focus: { id: TANGLE.id, kind: "tangle", verb: "Cut", noun: "the bamboo", icon: "pole" }, x: TANGLE_SPOT.x, z: TANGLE_SPOT.z, reach: 2.4 });
   }
   // Pipes can start once Kai has the plan (and always in free play).
-  const building = g.kai.pipePlan || g.quest.day > 10;
+  const building = g.kai.pipePlan || worldDay(g.quest.day) > LAST_STORY_DAY;
   if (building) {
     for (const i of INTAKE_SPOTS) {
       if (outgoing(g.water, i.id).length) continue;

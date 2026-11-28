@@ -13,7 +13,7 @@ import { EMPTY_NETWORK, addPiece, diagnose, planPiece, setNotch, solveFlow, type
 const forest: WorldGates = { ...CLOSED_GATES, pathCleared: true };
 const pond: WorldGates = { ...forest, bridgeBuilt: true };
 const stairs: WorldGates = { ...CLOSED_GATES, stairsOpen: true };
-const all: WorldGates = { pathCleared: true, bridgeBuilt: true, cliffOpen: true, coveOpen: true, groveOpen: true, stairsOpen: true };
+const chapterThreeGates: WorldGates = { pathCleared: true, bridgeBuilt: true, cliffOpen: false, coveOpen: true, groveOpen: true, stairsOpen: true };
 const free = (x: number, z: number, gates: WorldGates) => isWalkable(x, z, gates, PLAYER_R) && !overlaps(x, z, PLAYER_R, [STATIC_OBSTACLES]);
 
 const ESE = 3;
@@ -62,24 +62,24 @@ describe("Upper Stream walking", () => {
   });
 
   it("keeps the stream and pool out of reach, except at the ford", () => {
-    for (const p of SHELF_STREAM.slice(0, -1)) expect(free(p.x, p.z, all), `stream ${p.x},${p.z}`).toBe(false);
-    expect(free(UPPER_POOL.x, UPPER_POOL.z, all)).toBe(false);
-    for (const z of [-8.6, -6.95, -5.4]) expect(free(FORD.x, z, all), `ford z ${z}`).toBe(true);
+    for (const p of SHELF_STREAM.slice(0, -1)) expect(free(p.x, p.z, chapterThreeGates), `stream ${p.x},${p.z}`).toBe(false);
+    expect(free(UPPER_POOL.x, UPPER_POOL.z, chapterThreeGates)).toBe(false);
+    for (const z of [-8.6, -6.95, -5.4]) expect(free(FORD.x, z, chapterThreeGates), `ford z ${z}`).toBe(true);
     expect(isUpperWater(FORD.x, FORD.z)).toBe(true);
   });
 
   it("lets the player reach everything Chapter 3 uses", () => {
     for (const p of [TANGLE_SPOT, KAI_UPPER, { x: TABLE_ROCK.x + 1.4, z: TABLE_ROCK.z + 0.6 }, STAIRS[1], KAI_TANK_SPOT]) {
-      expect(free(p.x, p.z, all), `${p.x},${p.z}`).toBe(true);
+      expect(free(p.x, p.z, chapterThreeGates), `${p.x},${p.z}`).toBe(true);
     }
-    for (const i of INTAKE_SPOTS) expect(free(i.x, i.z, all), i.id).toBe(true);
+    for (const i of INTAKE_SPOTS) expect(free(i.x, i.z, chapterThreeGates), i.id).toBe(true);
   });
 });
 
 /** Lay pieces from an end with the real world checks; every piece must fit. */
 function lay(net: Network, buildings: PlacedBuilding[], from: string, steps: Array<{ dir: number; kind: "long" | "short"; notch: number }>) {
   const env = pipeEnv(buildings);
-  const check = pipeCheck(all, buildings);
+  const check = pipeCheck(chapterThreeGates, buildings);
   let at = from;
   let n = net;
   for (const s of steps) {
@@ -92,14 +92,14 @@ function lay(net: Network, buildings: PlacedBuilding[], from: string, steps: Arr
   return { net: n, end: at, env };
 }
 
-describe("Day 9: the bucket on the table rock", () => {
+describe("Day 7: the bucket on the table rock", () => {
   const bucket: PlacedBuilding = { id: "bucket", type: "bucket", x: TABLE_ROCK.x, z: TABLE_ROCK.z, rot: 0, water: 0 };
   // From the upper intake, one long piece toward the bucket snaps onto it.
   const toward = Math.round((Math.atan2(TABLE_ROCK.x - INTAKES[0].x, TABLE_ROCK.z - INTAKES[0].z) / (Math.PI * 2)) * 16 + 16) % 16;
 
   it("climbs at the middle notch, works one lower, and is too low two lower", () => {
     const env = pipeEnv([bucket]);
-    const plan = planPiece(EMPTY_NETWORK, env, pipeCheck(all, [bucket]), "i:upper", toward, "long", 2)!;
+    const plan = planPiece(EMPTY_NETWORK, env, pipeCheck(chapterThreeGates, [bucket]), "i:upper", toward, "long", 2)!;
     expect(plan.problem).toBeNull();
     expect(plan.snap).toEqual({ kind: "container", id: "bucket" });
     expect(plan.slope).toBe("up");
@@ -112,7 +112,7 @@ describe("Day 9: the bucket on the table rock", () => {
   });
 });
 
-describe("Day 10: lines to a tank at camp", () => {
+describe("Day 8: lines to a tank at camp", () => {
   const atCamp = (x: number, z: number) => Math.hypot(x - LEAN_TO.x, z - LEAN_TO.z) <= 15;
 
   it("works from the lower intake down the stairs, with the tank carried to the stairs' end of camp", () => {
@@ -159,7 +159,7 @@ describe("Day 10: lines to a tank at camp", () => {
   it("works from the upper intake too: a long piece spans the stream where a short one would stand in it", () => {
     const tank: PlacedBuilding = { id: "tank", type: "tank", x: -30.4, z: 0, rot: 0, water: 0 };
     const env = pipeEnv([tank]);
-    const check = pipeCheck(all, [tank]);
+    const check = pipeCheck(chapterThreeGates, [tank]);
     expect(planPiece(EMPTY_NETWORK, env, check, "i:upper", SOUTH, "short", 2)!.problem).toBe("water");
     expect(planPiece(EMPTY_NETWORK, env, check, "i:upper", SOUTH, "long", 2)!.problem).toBeNull();
     // The split boulder stands in the way east of the crossing, so this line crosses diagonally.

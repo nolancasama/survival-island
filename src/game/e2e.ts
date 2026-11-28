@@ -36,7 +36,7 @@ import {
 import {
   CAVE_ENTRY, CAVE_EXIT, CAVE_OUTSIDE, CAVE_BOX, CAVE_CHAMBER,
   ROCKFALL, CLIFF_PATH, CLIFFTOP, SIGNAL_PAD, HELICOPTER_PAD,
-  KAI_ROUTES, RESCUE_SECONDS, RESCUE_SHOT
+  COVE_LOOK_SHOT, KAI_ROUTES, RESCUE_SECONDS, RESCUE_SHOT
 } from "./world/phase3";
 import { isWalkable, overlaps, resolveCollisions, PLAYER_R, STATIC_OBSTACLES } from "./world/collision";
 import { buildingObstacles, type PlacedBuilding } from "./world/placement";
@@ -124,6 +124,7 @@ export function installE2eHook(seed: number) {
         fishRests: Object.fromEntries([...rt.taken].filter(([id]) => FISH_SPOTS.some((s) => s.id === id))),
         action: rt.player.action ? { ...rt.player.action } : null,
         freePlay: g.quest.day > LAST_STORY_DAY,
+        coveLook: rt.camera.shot === COVE_LOOK_SHOT,
         beacons: rt.time < rt.beacons.until ? rt.beacons.ids : [],
         pathCleared: g.pathCleared,
         bridgeBuilt: g.bridgeBuilt,
@@ -243,7 +244,7 @@ export function installE2eHook(seed: number) {
         line: null
       });
       placeAtStartCamp();
-      void nextDay();
+      void nextDay(n);
       return true;
     },
     /** Jump the day clock (0 = sunrise, CAP = golden hour, 1 = held night). */
@@ -375,12 +376,12 @@ export function installE2eHook(seed: number) {
       setGame({ buildings: g.buildings.map((b) => (b.type === "barrel" ? { ...b, x: w.x, z: w.z } : b)) });
       return w;
     },
-    /** The title's "Chapter 2" start (Day 6 morning with Chapter 1 complete). */
+    /** The title's "Chapter 2" start (Day 4 morning with Chapter 1 complete). */
     startChapterTwo() {
       void startChapterTwo();
       return true;
     },
-    /** The title's "Chapter 3" start (Day 9 morning with Chapters 1 and 2 complete). */
+    /** The title's "Chapter 3" start (Day 7 morning with Chapters 1 and 2 complete). */
     startChapterThree() {
       void startChapterThree();
       return true;
@@ -443,7 +444,7 @@ export function installE2eHook(seed: number) {
       setGame({ buildings: getGame().buildings.map((b) => (b.id === id ? { ...b, water } : b)) });
       return water;
     },
-    /** The final chapter's ending (kept from Chapter 1): the helicopter rescue and its card. */
+    /** Play the helicopter rescue and its card from the Escape setup. */
     playRescue() {
       void rescue();
       return true;

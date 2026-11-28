@@ -4,6 +4,7 @@ import { resetRuntime, rt } from "../runtime";
 import { CAVE_ENTRY, CAVE_OUTSIDE } from "../world/phase3";
 import { NODE_BY_ID } from "../world/island";
 import { parseSave, SAVE_KEY } from "../logic/save";
+import { FINALE_CAVE_DAY } from "../logic/quest";
 import { targetReachable } from "./places";
 import { refreshQuest, save, showBeacons, tick } from "./session";
 
@@ -45,7 +46,7 @@ describe("story session and classroom help", () => {
       inCave: true,
       enteredCave: true,
       pathCleared: true,
-      quest: { day: 4, done: ["torch", "cave"], complete: false },
+      quest: { day: FINALE_CAVE_DAY, done: ["torch", "cave"], complete: false },
       bag: { torch: 1, metal: 2 }
     });
     Object.assign(rt.player, CAVE_ENTRY);

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { START_QUEST, advanceDay, currentStep, dayDef, evaluate, newlyDone, readyToSleep, stepGoal, type Facts } from "./quest";
+import {
+  CHAPTERS, FINALE_CAVE_DAY, FINALE_ESCAPE_DAY, START_QUEST, advanceDay, currentStep,
+  dayDef, evaluate, isStoryDay, newlyDone, readyToSleep, stepGoal, type Facts
+} from "./quest";
 import { craft } from "./crafting";
 import type { Bag } from "../types";
 
@@ -58,48 +61,56 @@ describe("quest (Day 1)", () => {
   });
 });
 
-describe("quest (Days 4–5)", () => {
-  it("ticks Day 4 in order and keeps metal after crafting", () => {
-    let q: import("./quest").QuestState = { day: 4, done: [], complete: false };
+describe("Finale quests", () => {
+  it("ticks Discover in order and requires a Finale sleep", () => {
+    let q: import("./quest").QuestState = { day: FINALE_CAVE_DAY, done: [], complete: false };
     q = evaluate(q, facts({ crafted: ["torch"] }));
     q = evaluate(q, facts({ crafted: ["torch"], enteredCave: true }));
     q = evaluate(q, facts({ crafted: ["torch"], enteredCave: true, bag: { metal: 2 } }));
     q = evaluate(q, facts({ crafted: ["torch"], enteredCave: true, caveBoxOpened: true, bag: { metal: 2 } }));
     q = evaluate(q, facts({ crafted: ["torch"], enteredCave: true, caveBoxOpened: true, kaiHave: "radio", bag: { metal: 2 } }));
     expect(q.done).toEqual(["torch", "cave", "metal", "radio", "showKai"]);
-    q = evaluate(q, facts({ sleptDay: 4 }));
+    expect(evaluate(q, facts({ sleptDay: 8 })).complete).toBe(false);
+    q = evaluate(q, facts({ sleptDay: FINALE_CAVE_DAY }));
     expect(q.complete).toBe(true);
+    expect(advanceDay(q, facts()).day).toBe(FINALE_ESCAPE_DAY);
   });
 
-  it("is order-independent, uses classroom counts, and ends Day 5 on the radio call (no sleep)", () => {
-    const day4 = evaluate({ day: 4, done: [], complete: false }, facts({ enteredCave: true, caveBoxOpened: true, kaiHave: "metal", bag: { metal: 1 }, crafted: ["torch"], classroom: true }));
-    expect(day4.done).toEqual(["torch", "cave", "metal", "radio", "showKai"]);
-    const q = evaluate({ day: 5, done: [], complete: false }, facts({ cliffOpen: true, bag: { wood: 4, leaves: 3 }, crafted: ["signalFire"], reachedClifftop: true, signalLit: true, radioTried: true }));
-    expect(q.complete).toBe(true);
-    // The rescue is the final chapter now: a rescue alone does not finish Day 5.
-    expect(evaluate({ day: 5, done: [], complete: false }, facts({ cliffOpen: true, bag: { wood: 4, leaves: 3 }, crafted: ["signalFire"], reachedClifftop: true, signalLit: true, rescued: true })).complete).toBe(false);
+  it("uses classroom counts and completes Escape on rescue", () => {
+    const discover = evaluate({ day: FINALE_CAVE_DAY, done: [], complete: false }, facts({ enteredCave: true, caveBoxOpened: true, kaiHave: "metal", bag: { metal: 1 }, crafted: ["torch"], classroom: true }));
+    expect(discover.done).toEqual(["torch", "cave", "metal", "radio", "showKai"]);
+    const reached = facts({ cliffOpen: true, bag: { wood: 4, leaves: 3 }, crafted: ["signalFire"], reachedClifftop: true, signalLit: true, radioTried: true });
+    const q = evaluate({ day: FINALE_ESCAPE_DAY, done: [], complete: false }, reached);
+    expect(q.complete).toBe(false);
+    expect(evaluate(q, { ...reached, rescued: true }).complete).toBe(true);
     expect(readyToSleep(q)).toBe(false);
-    expect(stepGoal(dayDef(5).steps.find(s => s.id === "wood")!, true)).toEqual({ item: "wood", n: 2 });
+    expect(stepGoal(dayDef(FINALE_ESCAPE_DAY).steps.find(s => s.id === "wood")!, true)).toEqual({ item: "wood", n: 2 });
   });
+});
 
-  it("advances into Days 4 and 5, then Chapters 2 and 3, and free play after Day 10", () => {
-    expect(advanceDay({ day: 3, done: [], complete: true }, facts()).day).toBe(4);
-    expect(advanceDay({ day: 4, done: [], complete: true }, facts()).day).toBe(5);
-    expect(dayDef(6).steps.map((s) => s.id)).toContain("cove");
-    expect(dayDef(8).steps.map((s) => s.id)).toContain("catchRain");
-    expect(dayDef(9).steps.map((s) => s.id)).toEqual(["upper", "pipePlan", "tangle", "bucket", "sleep"]);
-    expect(dayDef(10).steps.map((s) => s.id)).toEqual(["poles", "pipeCamp", "fillTank", "boilTank", "sleep"]);
-    expect(dayDef(11).steps).toEqual([]);
+describe("numbered story", () => {
+  it("advances through the three chapters and into free play without reaching the Finale", () => {
+    expect(CHAPTERS.map(({ first, last }) => [first, last])).toEqual([[1, 3], [4, 6], [7, 8]]);
+    for (let day = 1; day <= 110; day++) {
+      const next = advanceDay({ day, done: [], complete: true }, facts());
+      expect(next.day).toBe(day + 1);
+      expect(isStoryDay(next.day)).toBe(day < 8);
+    }
+    expect(dayDef(4).steps.map((s) => s.id)).toContain("cove");
+    expect(dayDef(6).steps.map((s) => s.id)).toContain("catchRain");
+    expect(dayDef(7).steps.map((s) => s.id)).toEqual(["upper", "pipePlan", "tangle", "bucket", "sleep"]);
+    expect(dayDef(8).steps.map((s) => s.id)).toEqual(["poles", "pipeCamp", "fillTank", "boilTank", "sleep"]);
+    expect(dayDef(9).steps).toEqual([]);
   });
 });
 
 describe("quest (Chapter 3)", () => {
-  it("ticks Day 9 from the world facts, and Day 10's poles stay done once water reaches camp", () => {
-    const day9 = evaluate({ day: 9, done: [], complete: false }, facts({ reachedUpper: true, pipePlan: true, stairsOpen: true, bucketFilled: true }));
-    expect(day9.done).toEqual(["upper", "pipePlan", "tangle", "bucket"]);
-    expect(readyToSleep(day9)).toBe(true);
-    const day10 = evaluate({ day: 10, done: [], complete: false }, facts({ pipeAtCamp: true, tankFilled: true, boiledDay: 10, bag: {} }));
-    expect(day10.done).toEqual(["poles", "pipeCamp", "fillTank", "boilTank"]);
-    expect(stepGoal(dayDef(10).steps[0], true)).toEqual({ item: "pole", n: 6 });
+  it("ticks Day 7 from the world facts, and Day 8's poles stay done once water reaches camp", () => {
+    const day7 = evaluate({ day: 7, done: [], complete: false }, facts({ reachedUpper: true, pipePlan: true, stairsOpen: true, bucketFilled: true }));
+    expect(day7.done).toEqual(["upper", "pipePlan", "tangle", "bucket"]);
+    expect(readyToSleep(day7)).toBe(true);
+    const day8 = evaluate({ day: 8, done: [], complete: false }, facts({ pipeAtCamp: true, tankFilled: true, boiledDay: 8 }));
+    expect(day8.done).toEqual(["poles", "pipeCamp", "fillTank", "boilTank"]);
+    expect(stepGoal(dayDef(8).steps[0], true)).toEqual({ item: "pole", n: 6 });
   });
 });

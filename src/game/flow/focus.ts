@@ -7,7 +7,7 @@ import { CAVE_MOUTH } from "../world/island";
 import { CAVE_BOX, ROCKFALL, SIGNAL_PAD } from "../world/phase3";
 import { canSleepNow } from "./days";
 import { count } from "../logic/inventory";
-import { currentStep } from "../logic/quest";
+import { CHAPTER_THREE_FIRST_DAY, TANK_DAY, RADIO_DAY, currentStep } from "../logic/quest";
 import { CAMP_SIGN, COVE_SIGN, GROVE_SIGN } from "../world/chapter2";
 import { askKindOf, canAsk, chapterTwoCandidates } from "./chapter2Focus";
 import { chapterThreeCandidates } from "./chapter3Focus";
@@ -35,13 +35,13 @@ function candidates(): Candidate[] {
   const out: Candidate[] = [];
   if (!g.cliffOpen) {
     out.push({
-      focus: { id: ROCKFALL.id, kind: "rockfall", verb: g.quest.day === 5 ? "Clear" : "Look at", noun: "the rocks", icon: "stone" },
+      focus: { id: ROCKFALL.id, kind: "rockfall", verb: g.quest.day === RADIO_DAY ? "Clear" : "Look at", noun: "the rocks", icon: "stone" },
       x: ROCKFALL.x,
       z: ROCKFALL.z,
       reach: INTERACT_RANGE + 0.6
     });
   }
-  if (g.cliffOpen && !g.signalLit) {
+  if (g.cliffOpen && !g.signalLit && g.quest.day === RADIO_DAY) {
     out.push({
       focus: { id: SIGNAL_PAD.id, kind: "signalPad", verb: "Make", noun: "a signal fire", icon: "signalFire" },
       x: SIGNAL_PAD.x,
@@ -64,7 +64,7 @@ function candidates(): Candidate[] {
       out.push({ focus: { id: n.id, kind: "node", verb: "Cut", noun: "the bamboo", icon: "pole" }, x: n.x, z: n.z, reach: INTERACT_RANGE + 0.3 });
       continue;
     }
-    // Day 6 in the cove: the first of each kind of salvage is a question to Kai.
+    // Day 4 in the cove: the first of each kind of salvage is a question to Kai.
     const askKind = askKindOf(n.kind);
     if (askKind && canAsk(askKind, n.x, n.z)) {
       out.push({ focus: { id: n.id, kind: "ask", verb: "Ask Kai about", noun: "this", icon: "question" }, x: n.x, z: n.z, reach: INTERACT_RANGE });
@@ -98,11 +98,11 @@ function candidates(): Candidate[] {
     if (rt.taken.has(s.id)) continue;
     out.push({ focus: { id: s.id, kind: "fish", verb: "Catch", noun: "a fish", icon: "fish" }, x: s.x, z: s.z, reach: INTERACT_RANGE });
   }
-  const kaiAtRockfall = !g.cliffOpen && Math.hypot(rt.kai.x - ROCKFALL.x, rt.kai.z - ROCKFALL.z) < INTERACT_RANGE + 0.5;
+  const kaiAtRockfall = g.quest.day === RADIO_DAY && !g.cliffOpen && Math.hypot(rt.kai.x - ROCKFALL.x, rt.kai.z - ROCKFALL.z) < INTERACT_RANGE + 0.5;
   if (!rt.kai.route.length && !kaiAtRockfall) {
     // Chapter 3: Kai tests the water, so he is preferred over the pipe posts around him.
     const testing = ["pipePlan", "bucket", "pipeCamp", "fillTank"].includes(currentStep(g.quest)?.id ?? "");
-    const bias = (g.quest.day === 9 || g.quest.day === 10) && testing ? 0.8 : 0;
+    const bias = (g.quest.day === CHAPTER_THREE_FIRST_DAY || g.quest.day === TANK_DAY) && testing ? 0.8 : 0;
     out.push({ focus: { id: "kai", kind: "kai", verb: "Talk to", noun: "Kai", icon: "needs" }, x: rt.kai.x, z: rt.kai.z, reach: INTERACT_RANGE + 0.5, bias });
   }
   const hasShelter = g.buildings.some((b) => b.type === "shelter" && b.built);
@@ -125,7 +125,7 @@ function candidates(): Candidate[] {
     }
   }
   for (const s of SIGNS) {
-    if (s.id === CLIFF_SIGN.id && (g.quest.day === 5 || g.cliffOpen)) continue;
+    if (s.id === CLIFF_SIGN.id && (g.quest.day === RADIO_DAY || g.cliffOpen)) continue;
     out.push({ focus: { id: s.id, kind: "sign", verb: "Read", noun: "sign", icon: "sign" }, x: s.x, z: s.z, reach: INTERACT_RANGE });
   }
   out.push(...chapterTwoCandidates());

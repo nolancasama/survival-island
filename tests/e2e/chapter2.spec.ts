@@ -62,13 +62,17 @@ async function fill(page: Page, type: string, done: (parts: string[]) => boolean
     const before = (b.parts ?? []).length;
     await page.keyboard.press("KeyE");
     // First part ever: "Put it here."; a short bar with only long poles: "It's too long." (then it is cut).
-    for (let k = 0; k < 40; k++) {
+    for (let k = 0; k < 3; k++) {
+      await until(page, "part attached or a prompt opened", (s, a) => {
+        const built = s.buildings.find((x) => x.id === a.id) as Built | undefined;
+        return (built?.parts?.length ?? 0) > a.before || Boolean(s.prompt?.buttons && s.prompt.status !== "correct");
+      }, { id: b.id, before });
       const st = await state(page);
       const now = (st.buildings.find((x) => x.id === b.id) as Built | undefined)?.parts ?? [];
       if (now.length > before) break;
-      const pick = st.prompt?.buttons && st.prompt.status !== "correct" ? st.prompt.choices.find((c) => c === "putHere" || c === "tooLong") : undefined;
-      if (pick) await tap(page, pick);
-      else await page.waitForTimeout(250);
+      const pick = st.prompt?.choices.find((c) => c === "putHere" || c === "tooLong");
+      if (!pick) throw new Error(`HARNESS_PRECONDITION_FAILED: unexpected ${type} part prompt`);
+      await tap(page, pick);
     }
     await until(page, `${label} part ${i + 1}`, (s, a) => ((s.buildings.find((x) => x.id === a.id) as Built | undefined)?.parts ?? []).length > a.before, { id: b.id, before });
   }
@@ -87,7 +91,7 @@ async function placeKit(page: Page, item: string, x: number, z: number) {
   await until(page, `${item} placed`, (s, t) => s.buildings.some((b) => b.type === t) && s.mode === "explore", item === "rack" ? "rack" : "catcher");
 }
 
-test("Chapter 2 title start and Day 6: cove, questions, the box, canvas and carrying the chest home", async ({ page }) => {
+test("Chapter 2 title start and Day 4: cove, questions, the box, canvas and carrying the chest home", async ({ page }) => {
   const errors = await precondition("game boot", () => boot(page));
   await page.evaluate(() => { (window as unknown as { __micUnavailable: boolean }).__micUnavailable = true; });
   await page.getByTestId("chapter-two").click();
@@ -95,10 +99,11 @@ test("Chapter 2 title start and Day 6: cove, questions, the box, canvas and carr
   await page.getByTestId("teacher-options").click();
   await page.getByTestId("teacher-tap").click();
 
-  await until(page, "Day 6 morning, tide out", (s) => s.day === 6 && s.chapterTwo.coveOpen && s.step === "cove" && (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt));
+  await until(page, "Day 4 morning, tide out", (s) => s.day === 4 && s.chapterTwo.coveOpen && s.step === "cove" && s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt);
   let s = await state(page);
-  expect(s.radioTried).toBe(true);
-  expect(s.rescued).toBe(false);
+  expect(s).toMatchObject({ radioTried: false, rescued: false, enteredCave: false, caveBoxOpened: false, cliffOpen: false });
+  for (const item of ["torch", "radio", "metal"]) expect(s.bag[item] ?? 0).toBe(0);
+  expect(s.known).not.toContain("canHelp");
   expect(s.buildings.some((b) => b.type === "shelter" && b.built)).toBe(true);
   expect(s.beacons).toContain("covePassage");
   expect(s.chapterTwo.stackLimit).toBe(10);
@@ -155,7 +160,7 @@ test("Chapter 2 title start and Day 6: cove, questions, the box, canvas and carr
   await page.keyboard.down("ShiftLeft");
   await page.keyboard.down("KeyW");
   await until(page, "walking with the chest", (st) => st.player.speed > 1);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(400); // timed-mechanic: sample carrying speed after acceleration
   const moving = (await state(page)).player.speed;
   await page.keyboard.up("KeyW");
   await page.keyboard.up("ShiftLeft");
@@ -166,19 +171,20 @@ test("Chapter 2 title start and Day 6: cove, questions, the box, canvas and carr
   await until(page, "storage box at camp", (st) => st.buildings.some((b) => b.type === "storage") && st.chapterTwo.carry === null);
   await until(page, "What did you find?", (st) => st.prompt?.question === "What did you find?");
   await tap(page, "foundRope");
-  await until(page, "Day 6 chores done", (st) => st.chapterTwo.found === "rope" && st.step === "sleep" && (st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt));
+  await until(page, "Day 4 chores done", (st) => st.chapterTwo.found === "rope" && st.step === "sleep" && (st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt));
   s = await state(page);
   expect(s.chapterTwo.stackLimit).toBe(20);
   expect(s.quest.done).toEqual(expect.arrayContaining(["cove", "askKai", "coveBox", "canvas", "carryBox"]));
   expect(s.said).toEqual(expect.arrayContaining(["askWhat", "getCanvas", "carryBox", "tooHeavy", "canHelp", "goBack", "putHere", "foundRope"]));
+  expect(s.dayNew).toContain("canHelp");
   expect(errors).toEqual([]);
 });
 
-test("Day 7: the thicket, bamboo poles, the rack (too long, shaking, strong) and drying a fish", async ({ page }) => {
+test("Day 5: the thicket, bamboo poles, the rack (too long, shaking, strong) and drying a fish", async ({ page }) => {
   const errors = await precondition("game boot", () => boot(page));
   await hook(page, "setMic", false);
-  await hook(page, "startDay", 7);
-  await until(page, "Day 7 morning done", (s) => s.day === 7 && s.step === "grove" && (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt));
+  await hook(page, "startDay", 5);
+  await until(page, "Day 5 morning done", (s) => s.day === 5 && s.step === "grove" && (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt));
   expect((await state(page)).beacons).toContain("groveGate");
 
   await at(page, "groveGate");
@@ -227,15 +233,15 @@ test("Day 7: the thicket, bamboo poles, the rack (too long, shaking, strong) and
   expect(errors).toEqual([]);
 });
 
-test("Day 8: rain, the barrel, the rain catcher test and boiling rain water", async ({ page }) => {
+test("Day 6: rain, the barrel, the rain catcher test, boiling rain water and the Chapter 2 card", async ({ page }) => {
   const errors = await precondition("game boot", () => boot(page));
   await hook(page, "setMic", false);
-  await hook(page, "startDay", 8);
-  await until(page, "How's the weather?", (s) => s.day === 8 && s.prompt?.question === "How's the weather?");
+  await hook(page, "startDay", 6);
+  await until(page, "How's the weather?", (s) => s.day === 6 && s.prompt?.question === "How's the weather?");
   expect((await state(page)).chapterTwo.rainK).toBeGreaterThan(0);
   await tap(page, "raining");
   await answer(page, "weNeedWater");
-  await until(page, "Day 8 morning done", (s) => (s.bag.catcher ?? 0) === 1 && (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt) && s.step === "poles");
+  await until(page, "Day 6 morning done", (s) => (s.bag.catcher ?? 0) === 1 && (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt) && s.step === "poles");
   // The open fire went out in the rain.
   expect((await state(page)).buildings.some((b) => b.type === "campfire" && b.lit)).toBe(false);
 
@@ -303,28 +309,37 @@ test("Day 8: rain, the barrel, the rain catcher test and boiling rain water", as
   await until(page, "fire relit", (s, id) => Boolean(s.buildings.find((b) => b.id === id)?.lit) && (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt), fire.id);
   await at(page, fire.id);
   await use(page, "boilWater", false);
-  await until(page, "rain water boiled", (s) => s.chapterTwo.boiledDay >= 8 && (s.bag.boiledWater ?? 0) > 0 && s.step === "sleep");
+  await until(page, "rain water boiled", (s) => s.chapterTwo.boiledDay === 6 && (s.bag.boiledWater ?? 0) > 0 && s.step === "sleep");
+  await until(page, "Kai's evening cue points to the tent", (s, id) => s.mode === "explore" && !s.line && !s.prompt && s.beacons.includes(id), tent.id);
+  await hook(page, "setClock", 0.95);
+  await at(page, tent.id);
+  await page.keyboard.press("KeyE");
+  await answer(page, "sleep");
+  await until(page, "Chapter 2 card", (s) => s.screen === "dayEnd" && s.sleptDay === 6);
+  await expect(page.getByRole("heading", { name: /Chapter 2 complete!/ })).toBeVisible();
+  await expect(page.getByTestId("next-chapter")).toContainText("Chapter 3");
   expect(errors).toEqual([]);
 });
 
-test("a v3 free-play save resumes at the Chapter 2 Day 6 morning; its water becomes boiled water", async ({ page }) => {
+test("a v3 free-play save resumes at the Chapter 2 Day 4 morning; its water becomes boiled water", async ({ page }) => {
   const errors = await precondition("game boot", () => boot(page));
   await hook(page, "setMic", false);
   await hook(page, "startDay", 4);
-  await until(page, "Day 4 morning question", (s) => s.day === 4 && s.prompt?.question === "Can you make a torch?");
+  await until(page, "Day 4 cove morning complete", (s) => s.day === 4 && s.mode === "explore" && s.chapterTwo.coveOpen);
   await page.getByTestId("btn-settings").click();
   await page.getByTestId("settings-title").click();
   await precondition("create a v3 free-play fixture", () => page.evaluate(() => {
-    const saved = localStorage.getItem("si.save.v5");
-    if (!saved) throw new Error("v5 source save missing");
+    const saved = localStorage.getItem("si.save.v6");
+    if (!saved) throw new Error("v6 source save missing");
     const old = JSON.parse(saved);
     for (const field of ["radioTried", "reachedUpper", "stairsOpen", "bucketFilled", "tankFilled", "water", "boiled", "boiledDay", "coveOpen", "groveOpen", "reachedCove", "coveBoxOpened", "asked", "chestTaken", "barrelTaken", "carry", "fishDried", "rainCaught", "rainDone"]) delete old[field];
     Object.assign(old, {
       v: 3, quest: { day: 7, done: [], complete: false }, sleptDay: 6, t: 0.4, rescued: true, signalLit: true,
       cliffOpen: true, reachedClifftop: true, kaiStage: "clifftop", bag: { ...old.bag, water: 2 }
     });
+    delete old.kai.coveMorning;
     delete old.bag.boiledWater;
-    localStorage.removeItem("si.save.v5");
+    localStorage.removeItem("si.save.v6");
     localStorage.setItem("si.save.v3", JSON.stringify(old));
   }));
   await page.reload();
@@ -334,14 +349,16 @@ test("a v3 free-play save resumes at the Chapter 2 Day 6 morning; its water beco
   await expect(page.getByTestId("mic-startup-overlay")).toBeVisible();
   await page.getByTestId("teacher-options").click();
   await page.getByTestId("teacher-tap").click();
-  await until(page, "Day 6 cove morning after migration", (s) => s.day === 6 && s.chapterTwo.coveOpen && s.step === "cove" && (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt));
+  await until(page, "Day 4 cove morning after migration", (s) => s.day === 4 && s.chapterTwo.coveOpen && s.step === "cove" && (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt));
   const s = await state(page);
-  // The old rescue is now the tried radio call (the rescue ends the whole story).
+  // The old rescue is preserved as a tried radio call and ordinary play can continue.
   expect(s.radioTried).toBe(true);
   expect(s.rescued).toBe(false);
+  expect(s.cliffOpen).toBe(true);
+  expect(s.worldAnimation.rescueT0).toBe(-1);
   expect(s.bag.boiledWater).toBe(2);
   expect(s.bag.water ?? 0).toBe(0);
   expect(s.freePlay).toBe(false);
-  expect(await page.evaluate(() => localStorage.getItem("si.save.v5") !== null)).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("si.save.v6") !== null)).toBe(true);
   expect(errors).toEqual([]);
 });

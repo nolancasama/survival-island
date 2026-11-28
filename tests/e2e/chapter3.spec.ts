@@ -31,16 +31,6 @@ async function line(page: Page, en: string) {
   await page.keyboard.press("KeyE");
 }
 
-/** Read through whatever Kai or the narrator is saying. */
-async function skipLines(page: Page) {
-  for (let i = 0; i < 12; i++) {
-    const s = await state(page);
-    if (!s.line) return;
-    await page.keyboard.press("KeyE");
-    await page.waitForTimeout(80);
-  }
-}
-
 async function fast(page: Page, on: boolean) {
   await page.evaluate((enabled) => {
     const url = new URL(location.href);
@@ -75,25 +65,24 @@ async function layPiece(page: Page, dir: number, len: "long" | "short", notch: n
   const before = pipes(await state(page));
   await page.keyboard.press("KeyE");
   // A first connection asks "Connect them."
-  for (let k = 0; k < 40; k++) {
-    const s = await state(page);
-    if (pipes(s) > before) break;
-    if (s.prompt?.buttons && s.prompt.status !== "correct" && s.prompt.choices.includes("connect")) await tap(page, "connect");
-    else await page.waitForTimeout(100);
-  }
+  await until(page, "piece put or connection prompt opened", (s, b) => s.chapterThree.water.pipes.length > b
+    || Boolean(s.prompt?.buttons && s.prompt.status !== "correct" && s.prompt.choices.includes("connect")), before);
+  if (pipes(await state(page)) === before) await tap(page, "connect");
   await until(page, "piece put", (s, b) => s.chapterThree.water.pipes.length > b, before);
 }
 
-test("Chapter 3 title start and Day 9: the waterfall, the plan, the stairs, and a test pipe that is too high, then fixed", async ({ page }) => {
+test("Chapter 3 title start and Day 7: the waterfall, the plan, the stairs, and a test pipe that is too high, then fixed", async ({ page }) => {
   const errors = await precondition("game boot", () => boot(page));
   await fast(page, false);
   await page.getByTestId("chapter-three").click();
-  await until(page, "Day 9 morning", (s) => s.day === 9 && s.line?.en === "Good morning! Our barrel is almost empty. Rain doesn't come every day.");
+  await until(page, "Day 7 morning", (s) => s.day === 7 && s.line?.en === "Good morning! Our barrel is almost empty. Rain doesn't come every day.");
   await page.keyboard.press("KeyE");
   await line(page, "Look! A waterfall! The water up there never stops.");
   await line(page, "There is a path near the pond. I'll meet you at the waterfall!");
   await until(page, "Kai sets off the long way", (s) => (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt) && s.kaiStage === "upper" && !s.kaiRouteEmpty && s.step === "upper");
   let s = await state(page);
+  expect(s).toMatchObject({ enteredCave: false, caveBoxOpened: false, cliffOpen: false, signalLit: false, radioTried: false, rescued: false });
+  for (const item of ["torch", "radio", "metal"]) expect(s.bag[item] ?? 0).toBe(0);
   expect(s.beacons).toContain("climbPath");
   expect(s.chapterThree.stairsOpen).toBe(false);
   expect(s.buildings.some((b) => b.type === "catcher")).toBe(true);
@@ -179,20 +168,20 @@ test("Chapter 3 title start and Day 9: the waterfall, the plan, the stairs, and 
   await speak(page, "The water is flowing");
   await line(page, "Water goes down the pipe. Tomorrow, let's make a long pipe to our camp!");
   await line(page, "Let's go home. The stairs are fast!");
-  await until(page, "Day 9 done but sleep", (st) => (st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt) && st.chapterThree.bucketFilled && st.step === "sleep" && st.kaiStage === "camp");
+  await until(page, "Day 7 done but sleep", (st) => (st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt) && st.chapterThree.bucketFilled && st.step === "sleep" && st.kaiStage === "camp");
   expect(errors).toEqual([]);
 });
 
-test("Day 10: poles, a line down the stairs built with keys and buttons, save and resume, the tank fills, boil, the Chapter 3 card", async ({ page }) => {
+test("Day 8: the pipe to camp, save and resume, a full tank, boiling water, and the Chapter 3 card into free play", async ({ page }) => {
   const errors = await precondition("game boot", () => boot(page));
   await hook(page, "setMic", false);
   await fast(page, false);
-  await hook(page, "startDay", 10);
-  await until(page, "Day 10 morning", (s) => s.day === 10 && s.line?.en === "Good morning! Look! I made a big water tank!");
+  await hook(page, "startDay", 8);
+  await until(page, "Day 8 morning", (s) => s.day === 8 && s.line?.en === "Good morning! Look! I made a big water tank!");
   await page.keyboard.press("KeyE");
   await line(page, "Let's bring water from the waterfall to our tank!");
   await line(page, "We need bamboo poles. Get six poles.");
-  await until(page, "Day 10 exploring", (s) => (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt) && s.step === "poles");
+  await until(page, "Day 8 exploring", (s) => (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt) && s.step === "poles");
   let s = await state(page);
   const tank = tankOf(s)!;
   expect(tank).toBeTruthy();
@@ -227,7 +216,7 @@ test("Day 10: poles, a line down the stairs built with keys and buttons, save an
   await expect(page.getByTestId("mic-startup-overlay")).toBeVisible();
   await page.getByTestId("teacher-options").click();
   await page.getByTestId("teacher-tap").click();
-  await until(page, "resumed with the half-built line", (st) => (st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt) && st.day === 10 && st.chapterThree.water.pipes.length === 4);
+  await until(page, "resumed with the half-built line", (st) => (st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt) && st.day === 8 && st.chapterThree.water.pipes.length === 4);
   s = await state(page);
   expect(s.chapterThree.pipe).toBeNull();
   // The open end's panel: "add" lays on from it.
@@ -273,9 +262,13 @@ test("Day 10: poles, a line down the stairs built with keys and buttons, save an
   await at(page, "bE2eShelter");
   await page.keyboard.press("KeyE");
   await answer(page, "sleep");
-  await until(page, "Chapter 3 card", (st) => st.screen === "dayEnd" && st.sleptDay === 10);
+  await until(page, "Chapter 3 card", (st) => st.screen === "dayEnd" && st.sleptDay === 8);
   await expect(page.getByRole("heading", { name: /Chapter 3 complete!/ })).toBeVisible();
   await expect(page.getByTestId("next-chapter")).toContainText("Keep playing");
+  await fast(page, true);
+  await page.getByTestId("next-chapter").click();
+  await until(page, "Chapter 3 leads to Day 9 free play", (st) => st.day === 9 && st.freePlay && st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt);
+  expect(await state(page)).toMatchObject({ enteredCave: false, cliffOpen: false, rescued: false, step: null });
   expect(errors).toEqual([]);
 });
 
@@ -283,9 +276,9 @@ test("free play: a gap and a reconnection, turning the end, carrying the tank wi
   const errors = await precondition("game boot", () => boot(page));
   await hook(page, "setMic", false);
   await fast(page, false);
-  await hook(page, "startDay", 11);
+  await hook(page, "startDay", 9);
   await line(page, "Good morning! Our tank has water. Boil it before you drink!");
-  await until(page, "Day 11 free play", (s) => s.day === 11 && s.freePlay && (s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt));
+  await until(page, "Day 9 free play", (s) => s.day === 9 && s.freePlay && s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt);
   let s = await state(page);
   const tank = tankOf(s)!;
   expect(tank.problem).toBe("none");
@@ -354,10 +347,9 @@ test("free play: a gap and a reconnection, turning the end, carrying the tank wi
   await at(page, "bE2eShelter");
   await page.keyboard.press("KeyE");
   await answer(page, "sleep");
-  await until(page, "Day 12 morning", (st) => st.day === 12 && st.screen === "game" && (Boolean(st.line) || (st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt)), undefined, 60_000);
-  await skipLines(page);
-  await until(page, "Day 12", (st) => st.day === 12 && (st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt));
+  await until(page, "Day 10 remains in free play", (st) => st.day === 10 && st.freePlay && st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt, undefined, 60_000);
   s = await state(page);
+  expect(s).toMatchObject({ enteredCave: false, cliffOpen: false, rescued: false, step: null });
   expect(s.chapterThree.water.pipes.length).toBe(5);
   expect(s.chapterThree.wet.length).toBeGreaterThan(0);
   expect(errors).toEqual([]);

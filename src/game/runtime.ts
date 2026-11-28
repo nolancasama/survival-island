@@ -142,7 +142,7 @@ export const rt = {
   steadyT0: new Map<string, number>(),
   /** The catcher test: when Kai's test started, and which catcher. */
   test: { id: "", t0: -100 },
-  /** Live time when Day 8's catcher first caught every stream (the rain stops after a while). */
+  /** Live time when Day 6's catcher first caught every stream (the rain stops after a while). */
   catcherWorkedAt: -1,
   /** Chapter 3: when the stairs' fallen bamboo was cut (it falls aside). */
   stairsOpenT0: -1,

@@ -32,7 +32,7 @@ export function onKey(code: string) {
     case "craft": {
       if (code === "Escape" || code === "KeyC") closeCraft();
       else if (code === "Enter" || code === "KeyE") {
-        const ready = RECIPE_ORDER.find((id) => checkCraft(g.bag, id, g.unlocked) === "ok");
+        const ready = RECIPE_ORDER.find((id) => checkCraft(g.bag, id, g.unlocked, g.settings.classroom, g.quest.day) === "ok");
         if (ready) void makeItem(ready);
       }
       return;

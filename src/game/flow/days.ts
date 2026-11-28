@@ -1,6 +1,6 @@
 import { getGame, setGame, toast } from "../store";
 import { rt } from "../runtime";
-import { advanceDay, isStoryDay, readyToSleep } from "../logic/quest";
+import { advanceDay, dayDef, FINALE_ESCAPE_DAY, isFinaleDay, isStoryDay, LAST_STORY_DAY, nextDayNumber, readyToSleep } from "../logic/quest";
 import { afterSleep } from "../logic/stats";
 import { canSleepAt, dayStartT, lightAt } from "../logic/clock";
 import { resolveCollisions, PLAYER_R, STATIC_OBSTACLES } from "../world/collision";
@@ -14,6 +14,7 @@ import { audio } from "../../audio/audio";
 import { changePose, fadeFromBlack, fadeToBlack } from "./transition";
 import { rainDawn } from "./chapter2";
 import { RAIN_DAY } from "../logic/weather";
+import { COVE_LOOK_SHOT } from "../world/phase3";
 
 /**
  * The shape of a day: the evening (Day 1's celebration, or Kai's evening line
@@ -126,6 +127,17 @@ export async function trySleep(bed: PlacedBuilding) {
 export async function sleepTonight(bed: PlacedBuilding | null) {
   setGame({ mode: "busy", focus: null, needsPulse: false });
   rt.beacons = { ids: [], until: 0 };
+  const day = getGame().quest.day;
+  if (day === 3) {
+    await say("kai", "Look! Boxes from the ship!", "みて！ ふねの はこだ！");
+    rt.camera.mode = "shot";
+    rt.camera.shot = COVE_LOOK_SHOT;
+    await wait(1400);
+    await say("kai", "They're in the next cove!", "となりの いりえに あるよ！");
+    rt.camera.mode = "follow";
+    rt.camera.shot = null;
+    setGame({ mode: "busy" });
+  }
   const p = rt.player;
   if (bed) p.yaw = Math.atan2(bed.x - p.x, bed.z - p.z);
   audio.play("sleep");
@@ -136,10 +148,9 @@ export async function sleepTonight(bed: PlacedBuilding | null) {
   await wait(2500);
   rt.stats = afterSleep(rt.stats);
   syncStats();
-  const g = getGame();
-  setGame({ sleptDay: Math.max(g.sleptDay, g.quest.day) });
+  setGame((g) => ({ sleptDay: isFinaleDay(day) ? day : Math.max(g.sleptDay, day) }));
   refreshQuest();
-  if (!isStoryDay(g.quest.day)) {
+  if (!isStoryDay(day)) {
     await nextDay();
     return;
   }
@@ -151,24 +162,23 @@ export async function sleepTonight(bed: PlacedBuilding | null) {
 
 let advancing = false;
 
-/** "Day N+1 →" on the card (or resuming after it): the next morning. */
-export async function nextDay() {
+/** The next morning, or the requested morning of a developer start. */
+export async function nextDay(day = nextDayNumber(getGame().quest.day)) {
   if (advancing) return;
   advancing = true;
   try {
     setGame({ mode: "busy", focus: null });
     await fadeToBlack();
     const previousDay = getGame().quest.day;
-    // After the Chapter 1 card the night has passed (the finale's helicopter, if a test played it, is gone).
-    if (previousDay === 5) {
+    if (previousDay === FINALE_ESCAPE_DAY) {
       rt.rescueT0 = -1;
       audio.stopRotor();
       rt.stats = afterSleep(rt.stats);
       syncStats();
-      setGame({ kaiStage: "camp" });
+      setGame({ kaiStage: "camp", sleptDay: LAST_STORY_DAY });
     }
-    const q = advanceDay(getGame().quest, facts());
-    // Chapter 2: Day 8 dawns raining, and the open campfire is out.
+    const q = advanceDay(getGame().quest, facts(), day);
+    // The rain day dawns with the open campfire out.
     if (q.day === RAIN_DAY) rainDawn();
     rt.clock = dayStartT(q.day);
     rt.light = rt.lightTarget = lightAt(rt.clock);
@@ -202,7 +212,7 @@ export async function nextDay() {
     await wait(2600);
     setGame({ dayTitle: null });
     await changePose(0);
-    if (isStoryDay(previousDay)) await morningTalk(q.day);
+    if (isStoryDay(previousDay) || dayDef(day).steps.length) await morningTalk(q.day);
     setGame({ mode: "explore" });
     refreshQuest();
     updateHint();
@@ -212,22 +222,7 @@ export async function nextDay() {
   }
 }
 
-/** A migrated free-play save begins Day 4's story without advancing the day number. */
-export async function resumeDayFourMorning() {
-  setGame({ mode: "busy", focus: null, daySaid: [], dayNew: [] });
-  await fadeToBlack();
-  wakeAtCamp();
-  setGame({ dayTitle: 4 });
-  await fadeFromBlack();
-  audio.play("morning");
-  await wait(2600);
-  setGame({ dayTitle: null });
-  await changePose(0);
-  await morningTalk(4);
-  refreshQuest();
-}
-
-/** An interrupted Chapter 2 morning (Days 6–8) replays at camp with its title. */
+/** An interrupted story morning replays at camp with its title. */
 export async function resumeMorning(day: number) {
   setGame({ mode: "busy", focus: null, daySaid: [], dayNew: [] });
   await fadeToBlack();
@@ -240,21 +235,6 @@ export async function resumeMorning(day: number) {
   await changePose(0);
   await morningTalk(day);
   setGame({ mode: "explore" });
-  refreshQuest();
-}
-
-/** An interrupted Escape introduction replays at camp, before Kai starts his walk. */
-export async function resumeDayFiveMorning() {
-  setGame({ mode: "busy", focus: null, daySaid: [], dayNew: [] });
-  await fadeToBlack();
-  wakeAtCamp();
-  setGame({ dayTitle: 5 });
-  await fadeFromBlack();
-  audio.play("morning");
-  await wait(2600);
-  setGame({ dayTitle: null });
-  await changePose(0);
-  await morningTalk(5);
   refreshQuest();
 }
 

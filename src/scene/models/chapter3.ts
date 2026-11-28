@@ -322,9 +322,9 @@ export function fallsTexture(): THREE.CanvasTexture {
   return t;
 }
 
-// ------------------------------------------------------------- Day 5's wreckage
+// ------------------------------------------------------------- Chapter 1 wreckage
 
-/** Wreckage floating off the east headland, drifting toward the next cove (seen from the clifftop on Day 5). */
+/** Wreckage floating off the east headland, drifting toward the next cove (seen at the end of Day 3). */
 export function driftingWreckageGeometry(): THREE.BufferGeometry {
   const b = new PartBuilder(0.2);
   const crate = (x: number, z: number, s: number, yaw: number, tilt: number) => {

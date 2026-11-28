@@ -2,6 +2,7 @@ import type { Bag, CraftId } from "../types";
 import type { PhraseId } from "./english";
 import { addItem, hasAll, removeAll } from "./inventory";
 import { pace, recipeNeeds } from "./pace";
+import { isFinaleDay } from "./quest";
 
 export interface Recipe {
   id: CraftId;
@@ -34,14 +35,18 @@ export const RECIPE_ORDER: CraftId[] = ["campfire", "axe", "rod", "container", "
 
 export type CraftCheck = "ok" | "locked" | "missing";
 
-export function checkCraft(bag: Bag, id: CraftId, unlocked: readonly CraftId[], classroom = false): CraftCheck {
-  if (!unlocked.includes(id)) return "locked";
+export function recipeAvailableOn(id: CraftId, day: number): boolean {
+  return isFinaleDay(day) || (id !== "torch" && id !== "signalFire");
+}
+
+export function checkCraft(bag: Bag, id: CraftId, unlocked: readonly CraftId[], classroom = false, day = 1): CraftCheck {
+  if (!recipeAvailableOn(id, day) || !unlocked.includes(id)) return "locked";
   return hasAll(bag, recipeNeeds(id, classroom)) ? "ok" : "missing";
 }
 
 /** Consume the ingredients and add the made thing. Null if it cannot be made. */
-export function craft(bag: Bag, id: CraftId, unlocked: readonly CraftId[], classroom = false): Bag | null {
-  if (checkCraft(bag, id, unlocked, classroom) !== "ok") return null;
+export function craft(bag: Bag, id: CraftId, unlocked: readonly CraftId[], classroom = false, day = 1): Bag | null {
+  if (checkCraft(bag, id, unlocked, classroom, day) !== "ok") return null;
   const after = removeAll(bag, recipeNeeds(id, classroom));
   if (!after) return null;
   return addItem(after, id, 1, Infinity).bag;

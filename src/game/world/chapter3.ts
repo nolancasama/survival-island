@@ -4,7 +4,7 @@
  * from a pool under the high waterfall to the lower falls, which drop into a
  * plunge pool beside the old lowland stream. The long way up is a path from
  * the pond clearing; the short way is the rock stairs down to the beach's west
- * end, blocked at the top by fallen bamboo until Day 9.
+ * end, blocked at the top by fallen bamboo until Day 7.
  *
  * Kept free of island.ts imports (island.ts reads the shaping from here).
  * Ground changes only west of the beach's walkable edge and outside the pond
@@ -68,7 +68,7 @@ export const LOWER_FALLS = { x: -40.3, z: -6.0, width: 1.5 } as const;
 export const PLUNGE_POOL = { x: -37.5, z: -6.1, r: 1.5, y: 0.22 } as const;
 /** The plunge pool drains into the old lowland stream. */
 export const BROOK: readonly P[] = [{ x: -36.2, z: -5.8 }, { x: -34.2, z: -5.1 }, { x: -32.3, z: -4.6 }];
-/** A flat table rock on the north bank where Kai's bucket stands (Day 9). */
+/** A flat table rock on the north bank where Kai's bucket stands (Day 7). */
 export const TABLE_ROCK = { x: -49, z: -9.6, r: 1.15, h: 0.5 } as const;
 
 /** Where water can enter a pipe: rock lips where part of the stream spills over (height above the bank). */
@@ -93,7 +93,7 @@ export const SHELF_ROCKS: ReadonlyArray<{ x: number; z: number; r: number; h: nu
   // A short pillar beside the top of the stairs.
   { x: -45.2, z: -3.0, r: 0.6, h: 1.5 }
 ];
-/** A bamboo clump by the upper pool (scenery; the Day 9 poles come from the fallen bamboo). */
+/** A bamboo clump by the upper pool (scenery; the Day 7 poles come from the fallen bamboo). */
 export const SHELF_BAMBOO = { x: -54.2, z: -3.2, r: 0.8 } as const;
 
 // ------------------------------------------------------------- ways up and down
@@ -103,7 +103,7 @@ export const STAIRS: readonly P[] = [{ x: -43.6, z: -4.5 }, { x: -34.0, z: -0.52
 export const STAIRS_R = 1.25;
 /** Where the stairs meet the beach (the ramp ends here; the beach is never reshaped). */
 const STAIRS_EDGE_X = -35.2;
-/** Fallen bamboo across the top of the stairs (Day 9: "Cut the bamboo.", gate `stairsOpen`). */
+/** Fallen bamboo across the top of the stairs (Day 7: "Cut the bamboo.", gate `stairsOpen`). */
 export const TANGLE = { id: "tangle", x: -41.6, z: -3.65, rot: 0.39 } as const;
 /** Where the player stands to cut it (on the shelf side). */
 export const TANGLE_SPOT = { x: -42.6, z: -4.1 } as const;
@@ -246,7 +246,7 @@ export function inClimbPath(x: number, z: number, margin: number): boolean {
   return polyline(x, z, CLIMB_PATH).d <= CLIMB_R - margin;
 }
 
-/** The player is up on the Upper Stream (for the Day 9 arrival). */
+/** The player is up on the Upper Stream (for the Day 7 arrival). */
 export function onUpperStream(x: number, z: number): boolean {
   return inShelf(x, z, 0.6);
 }
@@ -293,7 +293,7 @@ export function clearForUpper(x: number, z: number): boolean {
 
 // --------------------------------------------------------------------- Kai
 
-/** Where Kai waits on the shelf (Day 9), a step west of the table rock (clear of the bucket's pipe). */
+/** Where Kai waits on the shelf (Day 7), a step west of the table rock (clear of the bucket's pipe). */
 export const KAI_UPPER = { x: -51.8, z: -10.0 } as const;
 
 /** Kai's walk from camp to the shelf, the long way (he ignores collisions on authored routes). */
@@ -308,7 +308,7 @@ export const KAI_STAIRS_ROUTE: readonly P[] = [
   KAI_UPPER, { x: -47.6, z: -8.7 }, { x: FORD.x, z: FORD.z }, { x: -45.8, z: -5.4 }, STAIRS[0], STAIRS[1], { x: -24, z: 1.6 }, { x: -15.4, z: 2.8 }
 ];
 
-/** Where Kai's water tank stands at camp on the Day 10 morning (west of his lean-to, toward the stairs). */
+/** Where Kai's water tank stands at camp on the Day 8 morning (west of his lean-to, toward the stairs). */
 export const KAI_TANK_SPOT = { x: -24.5, z: 1.6 } as const;
 
 /**

@@ -6,7 +6,7 @@ import { addItem, count, hasAll, isFull, missing, removeAll } from "../logic/inv
 import { RECIPES, checkCraft, cookFish, craft } from "../logic/crafting";
 import { pace, recipeNeeds } from "../logic/pace";
 import { consume, eat, spend } from "../logic/stats";
-import { dayDef } from "../logic/quest";
+import { CHAPTER_THREE_FIRST_DAY, dayDef, isFinaleDay, worldDay } from "../logic/quest";
 import { BRIDGE, CAVE_SIGN, CLIFF_SIGN, CRATE, FALLEN_TREE, FISH_SPOTS, NODE_BY_ID, POND, RESPAWN_S, WATER_SPOTS, groundY } from "../world/island";
 import type { PlacedBuilding } from "../world/placement";
 import { ask, say } from "./ask";
@@ -504,12 +504,13 @@ async function readSign(id: string) {
   const g = getGame();
   setGame({ mode: "talk" });
   if (id === CAVE_SIGN.id) {
-    await say("game", "CAVE -> It's dark. Make a torch!", "どうくつ → くらいよ。 たいまつを つくろう！");
+    if (isFinaleDay(g.quest.day)) await say("game", "CAVE -> It's dark. Make a torch!", "どうくつ → くらいよ。 たいまつを つくろう！");
+    else await say("game", "CAVE → It's too dark.", "どうくつ → くらすぎるよ。");
   } else if (id === CLIFF_SIGN.id) {
     await say("game", "CLIFF → Rocks fell. The path is closed.", "がけ → いわが おちた。 みちは とおれないよ。");
   } else if (g.pathCleared) {
     await say("game", "FOREST → Trees, leaves and more!", "もり → 木や はっぱが あるよ！");
-  } else if (g.quest.day >= 2) {
+  } else if (worldDay(g.quest.day) >= 2) {
     await say("game", "FOREST → A big tree is in the way. Cut it with an axe!", "もり → おおきな 木が じゃま。 おので きろう！");
   } else if (g.quest.done.includes("light")) {
     await say("game", "FOREST → Tomorrow, with Kai!", "もり → あした カイと いこう！");
@@ -534,7 +535,7 @@ export function closeCraft() {
 
 export async function makeItem(id: CraftId) {
   const g = getGame();
-  if (g.mode !== "craft" || checkCraft(g.bag, id, g.unlocked, g.settings.classroom) !== "ok") return;
+  if (g.mode !== "craft" || checkCraft(g.bag, id, g.unlocked, g.settings.classroom, g.quest.day) !== "ok") return;
   const recipe = RECIPES[id];
   const first = !g.known.includes(recipe.phrase);
   setGame({ craftOpen: false });
@@ -552,7 +553,7 @@ export async function makeItem(id: CraftId) {
     return;
   }
   const now = getGame();
-  const bag = craft(now.bag, id, now.unlocked, now.settings.classroom);
+  const bag = craft(now.bag, id, now.unlocked, now.settings.classroom, now.quest.day);
   if (!bag) return;
   setGame({ bag, crafted: now.crafted.includes(id) ? now.crafted : [...now.crafted, id] });
   rt.player.action = { kind: "craft", t0: rt.time };
@@ -661,7 +662,7 @@ function stepNeeds(): PhraseId[] {
     if (step.id === "water" || step.id === "drink" || step.id === "boil" || step.id === "boilRain" || step.id === "boilTank") add("needWater");
     // Chapter 2 and 3.
     if (step.id === "carryBox") add("needBox");
-    if (step.id === "poles") add(g.quest.day >= 9 ? "needBamboo" : "needPoles");
+    if (step.id === "poles") add(g.quest.day >= CHAPTER_THREE_FIRST_DAY ? "needBamboo" : "needPoles");
     if (step.id === "pipeCamp" || step.id === "bucket") add("needBamboo");
   }
   return out;

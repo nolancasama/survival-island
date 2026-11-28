@@ -15,12 +15,12 @@ export type StepId =
   | "bridge" | "container" | "water" | "drink" | "rod" | "fish" | "cook"
   | "torch" | "cave" | "metal" | "radio" | "showKai"
   | "cliff" | "signalFire" | "clifftop" | "signal" | "help"
-  // Safe water (Day 3 and Day 8) and Chapter 2 (Days 6–8).
+  // Safe water (Day 3 and Day 6) and Chapter 2 (Days 4–6).
   | "boil"
   | "cove" | "askKai" | "coveBox" | "canvas" | "carryBox"
   | "grove" | "poles" | "rackSite" | "rackFrame" | "rackStrong" | "dryFish"
   | "barrel" | "catcherSite" | "catcherBuilt" | "catchRain" | "boilRain"
-  // Chapter 3 (Days 9–10).
+  // Chapter 3 (Days 7–8).
   | "upper" | "pipePlan" | "tangle" | "bucket" | "pipeCamp" | "fillTank" | "boilTank";
 export interface Facts {
   ate: number;
@@ -49,21 +49,21 @@ export interface Facts {
   enteredCave?: boolean;
   /** The old box in the cave has been opened (the radio taken). */
   caveBoxOpened?: boolean;
-  /** The answer to Kai's "What do you have?" on Day 4. */
+  /** The answer to Kai's "What do you have?" in Finale: Discover. */
   kaiHave?: "radio" | "metal";
   /** Kai helped clear the rockfall. */
   cliffOpen?: boolean;
   reachedClifftop?: boolean;
   signalLit?: boolean;
-  /** Day 5's radio call has ended (nobody could hear; the rescue is the final chapter). */
+  /** Legacy fact from the failed radio call, also recorded by the Finale call. */
   radioTried?: boolean;
   rescued?: boolean;
   /** Classroom pace: counted goals follow its smaller recipes. */
   classroom?: boolean;
-  /** Times collected water was boiled (Day 3), and the last day it happened (Day 8). */
+  /** Times collected water was boiled, and the last numbered day it happened. */
   boiled?: number;
   boiledDay?: number;
-  /** Chapter 2 world facts (Days 6–8). */
+  /** Chapter 2 world facts (Days 4–6). */
   reachedCove?: boolean;
   /** "What is this?" was asked about at least one thing in the cove. */
   askedKai?: boolean;
@@ -81,7 +81,7 @@ export interface Facts {
   catcherBuilt?: boolean;
   /** Cups caught by a catcher while every stream fell into the barrel. */
   rainCaught?: number;
-  /** Chapter 3 world facts (Days 9–10). The player has been up on the Upper Stream (on Day 9 or later). */
+  /** The player has been up on the Upper Stream during or after Chapter 3. */
   reachedUpper?: boolean;
   /** "Let's build a pipe." was said with Kai on the shelf. */
   pipePlan?: boolean;
@@ -117,7 +117,8 @@ export interface DayDef {
 }
 
 const made = (id: CraftId) => (f: Facts) => f.crafted.includes(id);
-const sleep = (day: number) => (f: Facts) => f.sleptDay >= day;
+export const sleptOn = (day: number, sleptDay: number) => isFinaleDay(day) ? sleptDay === day : sleptDay >= day;
+const sleep = (day: number) => (f: Facts) => sleptOn(day, f.sleptDay);
 const goal = (item: GoalItem, recipe: CraftId): NonNullable<StepDef["goal"]> => ({ item, recipe, n: recipeNeeds(recipe, false)[item] ?? 0 });
 
 /** A counted step with a fixed goal per pace (Chapter 2 gathering). */
@@ -138,14 +139,27 @@ const counted = (item: GoalItem, recipe: CraftId) => (f: Facts) => made(recipe)(
 const countedFixed = (item: GoalItem, normal: number, classroom: number, fed: (f: Facts) => boolean = () => false) =>
   (f: Facts) => fed(f) || count(f.bag, item) >= (f.classroom ? classroom : normal);
 
-/** The Day 6 canvas goal is what the rain catcher will need. */
+/** The Day 4 canvas goal is what the rain catcher will need. */
 export const CANVAS_GOAL = { normal: 2, classroom: 1 } as const;
 /** Long poles for a stable rack: 4 legs, 2 long bars, 2 braces, and one cut into the 2 short bars. */
 export const RACK_POLES = 9;
 /** Long poles for the rain catcher's four corner posts. */
 export const CATCHER_POLES = 4;
-/** Poles Kai asks for on Day 10 (about six pieces from the shelf to camp; Day 9's fallen bamboo gave four more). */
+/** Poles Kai asks for on Day 8 (about six pieces from the shelf to camp; Day 7's fallen bamboo gave four more). */
 export const PIPE_POLES = 6;
+
+export const CHAPTER_TWO_FIRST_DAY = 4;
+export const GROVE_DAY = 5;
+export const RAIN_DAY = 6;
+export const CHAPTER_THREE_FIRST_DAY = 7;
+export const TANK_DAY = 8;
+export const LAST_STORY_DAY = TANK_DAY;
+export const FIRST_FREE_DAY = LAST_STORY_DAY + 1;
+
+// The developer-only days are outside the sequence of numbered days.
+export const FINALE_CAVE_DAY = -2;
+export const FINALE_ESCAPE_DAY = -1;
+export const RADIO_DAY = FINALE_ESCAPE_DAY;
 
 export const DAYS: DayDef[] = [
   { day: 1, en: "Day 1: Survive", ja: "1にちめ: いきのびよう", steps: [
@@ -179,36 +193,34 @@ export const DAYS: DayDef[] = [
     { id: "cook", en: "Cook the fish", ja: "さかなを やこう", done: f => f.cooked > 0 },
     { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(3) }
   ] },
-  { day: 4, en: "Day 4: Discover", ja: "4にちめ: はっけんしよう", steps: [
+  { day: FINALE_CAVE_DAY, en: "Finale: Discover", ja: "さいしゅうしょう: はっけんしよう", steps: [
     { id: "torch", en: "Make a torch", ja: "たいまつを つくろう", done: made("torch") },
     { id: "cave", en: "Go in the cave", ja: "どうくつに はいろう", done: f => !!f.enteredCave },
     { id: "metal", en: "Get metal", ja: "てつを あつめよう", goal: goal("metal", "signalFire"), done: counted("metal", "signalFire") },
     { id: "radio", en: "Find the radio", ja: "ラジオを さがそう", done: f => !!f.caveBoxOpened },
     { id: "showKai", en: "Show Kai", ja: "カイに みせよう", done: f => f.kaiHave !== undefined },
-    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(4) }
+    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(FINALE_CAVE_DAY) }
   ] },
-  // Day 5 ends with the rescue, not with sleep.
-  { day: 5, en: "Day 5: Escape", ja: "5にちめ: だっしゅつしよう", steps: [
+  { day: FINALE_ESCAPE_DAY, en: "Finale: Escape", ja: "さいしゅうしょう: だっしゅつしよう", steps: [
     { id: "cliff", en: "Clear the path", ja: "みちを あけよう", done: f => !!f.cliffOpen },
     { id: "wood", en: "Get wood", ja: "木を あつめよう", goal: goal("wood", "signalFire"), done: counted("wood", "signalFire") },
     { id: "leaves", en: "Get leaves", ja: "はっぱを あつめよう", goal: goal("leaves", "signalFire"), done: counted("leaves", "signalFire") },
     { id: "signalFire", en: "Make a signal fire", ja: "のろしを つくろう", done: made("signalFire") },
     { id: "clifftop", en: "Go to the clifftop", ja: "がけの うえへ いこう", done: f => !!f.reachedClifftop },
     { id: "signal", en: "Light the signal fire", ja: "のろしに 火を つけよう", done: f => !!f.signalLit },
-    // The radio is too weak: nobody hears. The rescue is kept for the final chapter.
-    { id: "help", en: "Call for help", ja: "たすけを よぼう", done: f => !!f.radioTried }
+    { id: "help", en: "Call for help", ja: "たすけを よぼう", done: f => !!f.rescued }
   ] },
   // Chapter 2 "A Better Camp" (Milestones 1–3 of EXPANSION_PLAN.md).
-  { day: 6, en: "Day 6: Shipwreck Cove", ja: "6にちめ: なんぱせんの いりえ", steps: [
+  { day: CHAPTER_TWO_FIRST_DAY, en: "Day 4: Shipwreck Cove", ja: "4にちめ: なんぱせんの いりえ", steps: [
     { id: "cove", en: "Go to the cove", ja: "いりえへ いこう", done: f => !!f.reachedCove },
     { id: "askKai", en: "Ask Kai about things", ja: "カイに きこう", done: f => !!f.askedKai },
     { id: "coveBox", en: "Open the box", ja: "はこを あけよう", done: f => !!f.coveBoxOpened },
     { id: "canvas", en: "Get canvas", ja: "ぬのを あつめよう", goal: fixedGoal("canvas", CANVAS_GOAL.normal, CANVAS_GOAL.classroom),
       done: countedFixed("canvas", CANVAS_GOAL.normal, CANVAS_GOAL.classroom, f => !!f.catcherBuilt) },
     { id: "carryBox", en: "Bring the big box to camp", ja: "おおきな はこを キャンプへ はこぼう", done: f => !!f.storageAtCamp },
-    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(6) }
+    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(CHAPTER_TWO_FIRST_DAY) }
   ] },
-  { day: 7, en: "Day 7: Bamboo Grove", ja: "7にちめ: たけの はやし", steps: [
+  { day: GROVE_DAY, en: "Day 5: Bamboo Grove", ja: "5にちめ: たけの はやし", steps: [
     { id: "grove", en: "Cut the bamboo", ja: "たけを きろう", done: f => !!f.groveOpen },
     { id: "poles", en: "Get bamboo poles", ja: "たけの ぼうを あつめよう", goal: fixedGoal("pole", RACK_POLES, RACK_POLES),
       done: countedFixed("pole", RACK_POLES, RACK_POLES, f => !!f.rackStable) },
@@ -216,49 +228,40 @@ export const DAYS: DayDef[] = [
     { id: "rackFrame", en: "Build the rack", ja: "ほしだなを くみたてよう", done: f => !!f.rackFrame },
     { id: "rackStrong", en: "Make it strong", ja: "じょうぶに しよう", done: f => !!f.rackStable },
     { id: "dryFish", en: "Dry a fish", ja: "さかなを ほそう", done: f => (f.fishDried ?? 0) > 0 },
-    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(7) }
+    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(GROVE_DAY) }
   ] },
-  { day: 8, en: "Day 8: Rain", ja: "8にちめ: あめ", steps: [
+  { day: RAIN_DAY, en: "Day 6: Rain", ja: "6にちめ: あめ", steps: [
     { id: "poles", en: "Get bamboo poles", ja: "たけの ぼうを あつめよう", goal: fixedGoal("pole", CATCHER_POLES, CATCHER_POLES),
       done: countedFixed("pole", CATCHER_POLES, CATCHER_POLES, f => !!f.catcherBuilt) },
     { id: "barrel", en: "Bring the barrel to camp", ja: "たるを キャンプへ はこぼう", done: f => !!f.barrelAtCamp },
     { id: "catcherSite", en: "Put the rain catcher down", ja: "あまみず あつめを おこう", done: f => !!f.catcherPlaced },
     { id: "catcherBuilt", en: "Build the rain catcher", ja: "あまみず あつめを つくろう", done: f => !!f.catcherBuilt },
     { id: "catchRain", en: "Catch the rain", ja: "あまみずを ためよう", done: f => (f.rainCaught ?? 0) > 0 },
-    { id: "boilRain", en: "Boil the water", ja: "みずを わかそう", done: f => (f.boiledDay ?? 0) >= 8 },
-    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(8) }
+    { id: "boilRain", en: "Boil the water", ja: "みずを わかそう", done: f => (f.boiledDay ?? 0) >= RAIN_DAY },
+    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(RAIN_DAY) }
   ] },
   // Chapter 3 "Running Water" (Milestone 4 of EXPANSION_PLAN.md).
-  { day: 9, en: "Day 9: The Waterfall", ja: "9にちめ: たき", steps: [
+  { day: CHAPTER_THREE_FIRST_DAY, en: "Day 7: The Waterfall", ja: "7にちめ: たき", steps: [
     { id: "upper", en: "Go to the waterfall", ja: "たきへ いこう", done: f => !!f.reachedUpper },
     { id: "pipePlan", en: "Talk to Kai", ja: "カイと はなそう", done: f => !!f.pipePlan },
     { id: "tangle", en: "Cut the bamboo", ja: "たけを きろう", done: f => !!f.stairsOpen },
     { id: "bucket", en: "Fill the bucket", ja: "バケツに みずを いれよう", done: f => !!f.bucketFilled },
-    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(9) }
+    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(CHAPTER_THREE_FIRST_DAY) }
   ] },
-  { day: 10, en: "Day 10: Water for Camp", ja: "10にちめ: キャンプに みずを", steps: [
+  { day: TANK_DAY, en: "Day 8: Water for Camp", ja: "8にちめ: キャンプに みずを", steps: [
     { id: "poles", en: "Get bamboo poles", ja: "たけの ぼうを あつめよう", goal: fixedGoal("pole", PIPE_POLES, PIPE_POLES),
       done: countedFixed("pole", PIPE_POLES, PIPE_POLES, f => !!f.pipeAtCamp) },
     { id: "pipeCamp", en: "Bring the water to camp", ja: "キャンプまで みずを ひこう", done: f => !!f.pipeAtCamp },
     { id: "fillTank", en: "Fill the tank", ja: "タンクを いっぱいに しよう", done: f => !!f.tankFilled },
-    { id: "boilTank", en: "Boil the water", ja: "みずを わかそう", done: f => (f.boiledDay ?? 0) >= 10 },
-    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(10) }
+    { id: "boilTank", en: "Boil the water", ja: "みずを わかそう", done: f => (f.boiledDay ?? 0) >= TANK_DAY },
+    { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(TANK_DAY) }
   ] }
 ];
-/** The final authored story day; later days are free play. */
-export const LAST_STORY_DAY = 10;
-/** Day 5 ends Chapter 1 with the radio call and the cove seen from the clifftop (no sleep). */
-export const RADIO_DAY = 5;
-/** Chapter 2 "A Better Camp" days. */
-export const CHAPTER_TWO_FIRST_DAY = 6;
-/** Chapter 3 "Running Water" days. */
-export const CHAPTER_THREE_FIRST_DAY = 9;
-
 /** Each chapter is one lesson. */
 export const CHAPTERS: ReadonlyArray<{ n: number; first: number; last: number; en: string; ja: string }> = [
-  { n: 1, first: 1, last: 5, en: "Survive", ja: "いきのびよう" },
-  { n: 2, first: 6, last: 8, en: "A Better Camp", ja: "もっと いい キャンプ" },
-  { n: 3, first: 9, last: 10, en: "Running Water", ja: "ながれる みず" }
+  { n: 1, first: 1, last: 3, en: "Survive", ja: "いきのびよう" },
+  { n: 2, first: CHAPTER_TWO_FIRST_DAY, last: RAIN_DAY, en: "A Better Camp", ja: "もっと いい キャンプ" },
+  { n: 3, first: CHAPTER_THREE_FIRST_DAY, last: TANK_DAY, en: "Running Water", ja: "ながれる みず" }
 ];
 
 /** The chapter that ends with this day, if any. */
@@ -277,9 +280,18 @@ export function dayDef(day: number): DayDef {
   return DAYS.find((d) => d.day === day) ?? freeDay(day);
 }
 
+export function isFinaleDay(day: number): boolean {
+  return day === FINALE_CAVE_DAY || day === FINALE_ESCAPE_DAY;
+}
+
+/** Effective numbered day for world systems that persist after the chapters. */
+export function worldDay(day: number): number {
+  return isFinaleDay(day) ? FIRST_FREE_DAY : day;
+}
+
 /** Return whether a day has authored story steps. */
 export function isStoryDay(day: number): boolean {
-  return day >= 1 && day <= LAST_STORY_DAY;
+  return isFinaleDay(day) || (day >= 1 && day <= LAST_STORY_DAY);
 }
 
 /** Tick every step whose condition holds now. Returns the same object if nothing changed. */
@@ -308,7 +320,13 @@ export function readyToSleep(q: QuestState): boolean {
   return steps.some((s) => s.id === "sleep") && steps.filter((s) => s.id !== "sleep").every((s) => q.done.includes(s.id));
 }
 
+export function nextDayNumber(day: number): number {
+  if (day === FINALE_CAVE_DAY) return FINALE_ESCAPE_DAY;
+  if (day === FINALE_ESCAPE_DAY) return FIRST_FREE_DAY;
+  return day + 1;
+}
+
 /** Move to the next day and evaluate facts already carried forward. */
-export function advanceDay(q: QuestState, facts: Facts): QuestState {
-  return evaluate({ day: q.day + 1, done: [], complete: false }, facts);
+export function advanceDay(q: QuestState, facts: Facts, day = nextDayNumber(q.day)): QuestState {
+  return evaluate({ day, done: [], complete: false }, facts);
 }
