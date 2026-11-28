@@ -2,9 +2,8 @@
 
 ## Current Goal
 
-Release **Chapter 3 "Running Water"** (Days 9–10, Expansion Plan Milestone 4) and the narrative correction (the
-rescue moved to the end of the story). The user asked to push it live. Live site
-(https://nolancasama.github.io/survival-island/) still runs Chapter 2.
+**Chapter 3 "Running Water"** (Days 9–10, Expansion Plan Milestone 4) and the narrative correction (the rescue
+moved to the end of the story) are **live** since 2026-11-29 (PR #5, merge `88a55f6`), with the tick fix.
 
 ## Release status (2026-11-29)
 
@@ -20,8 +19,10 @@ rescue moved to the end of the story). The user asked to push it live. Live site
    dried ~15× too slowly at 60 fps (and a rained-out fire could stay lit). Fixed in `32ee5e9` (stored
    quarter-second steps); chapter2 + chapter3 specs 7/7 on GPU, typecheck and unit tests pass.
 
-**To finish:** PR CI is now light (unit tests + build; decision 2026-11-29) → merge PR #5 → `deploy-pages.yml`
-deploys on the push to `main` → check the live bundle.
+**Done:** merged, deployed, live bundle checked (Upper Stream, `chapter-three`, "The tank is full").
+**Left:** remove the two Playwright lines (`npx playwright install …`, `npm run e2e`) from `.github/workflows/check-pr.yml`
+(decision 2026-11-29). The `gh` token lacks the `workflow` scope, so push it after `gh auth refresh -s workflow`
+or edit it in GitHub's web editor.
 
 ## What Changed (2026-11-28)
 
@@ -80,15 +81,14 @@ None. The user said "no router for now since no usage"; Claude built everything 
 
 ## Next Steps
 
-1. Finish the release (see "Release status").
 2. Classroom trials of Chapters 1–3 on Chromebooks; record findings.
 3. Fix what the trial shows; then a design pass for Milestone 5 (better housing).
 
 ## Repository State
 
-- Branch `feature/chapter3-running-water` at `32ee5e9`, pushed; PR #5 open, CI rerunning.
+- `main` at the PR #5 merge; branch `feature/chapter3-running-water` merged.
 
 ## Checkpoint
 
 - Updated: 2026-11-29
-- Reason: tick bug fixed; waiting on PR #5 CI.
+- Reason: Chapter 3 released.
