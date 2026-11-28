@@ -728,24 +728,24 @@ export function tickChapterThree(dt: number) {
   updateArrivals(flow);
 
   // Containers fill once the water has arrived; full ones overflow.
+  // Quarter-second steps, every one stored: unstored progress would be lost, since the next frame starts from the store.
+  syncT += dt;
+  const step = syncT > 0.25 ? syncT : 0;
+  if (step) syncT = 0;
   let buildings = g.buildings;
   let changed = false;
-  for (const [id, share] of Object.entries(flow.fills)) {
+  for (const [id, share] of step ? Object.entries(flow.fills) : []) {
     if (!arrivedInto(flow, id)) continue;
     const b = buildings.find((x) => x.id === id);
     if (!b || !isContainer(b.type)) continue;
     const cap = CONTAINER_SPECS[b.type].capacity;
     const water = b.water ?? 0;
-    const next = Math.min(cap, water + dt * share);
+    const next = Math.min(cap, water + step * share);
     if (next === water) continue;
     buildings = buildings.map((x) => (x.id === id ? { ...x, water: next } : x));
     changed = true;
   }
-  syncT += dt;
-  if (changed && syncT > 0.25) {
-    syncT = 0;
-    setGame({ buildings });
-  }
+  if (changed) setGame({ buildings });
   const camp = flow.pours.some((p) => rt.time >= pourArrival(p.at) && atCamp(p.px, p.pz, getGame().buildings));
   if (camp !== pourAtCamp) {
     pourAtCamp = camp;

@@ -946,8 +946,13 @@ export function tickChapterTwo(dt: number) {
       toast({ en: "The rain put out the fire!", ja: "あめで 火が きえちゃった！", icon: "rain", tone: "warn" }, 3500);
     }
   }
+  // Barrels and racks advance in quarter-second steps, and every step is stored: a frame's
+  // progress that is not stored would be lost, since the next frame starts from the store.
+  syncT += dt;
+  const step = syncT > 0.25 ? syncT : 0;
+  if (step) syncT = 0;
   // Rain runs off each catcher into its barrel (when the set-up is right).
-  if (rt.rain.k > 0.05) {
+  if (step && rt.rain.k > 0.05) {
     for (const c of buildings) {
       if (c.type !== "catcher" || !catcherBuilt(c.parts ?? [])) continue;
       const near = catcherBarrel(c, buildings);
@@ -955,7 +960,7 @@ export function tickChapterTwo(dt: number) {
       const flow = catcherFlow(c.heights ?? START_HEIGHTS, near.local);
       if (flow.efficiency <= 0) continue;
       const water = near.barrel.water ?? 0;
-      const next = fillBarrel(water, dt, rt.rain.k, flow.efficiency);
+      const next = fillBarrel(water, step, rt.rain.k, flow.efficiency);
       if (next === water) continue;
       if (flow.efficiency >= 0.999) fullCatch += next - water;
       buildings = buildings.map((x) => (x.id === near.barrel.id ? { ...x, water: next } : x));
@@ -963,11 +968,11 @@ export function tickChapterTwo(dt: number) {
     }
   }
   // Fish dry in the sun (not in the rain).
-  if (!heavy) {
+  if (step && !heavy) {
     for (const r of buildings) {
       if (r.type !== "rack" || !(r.fish ?? []).some((left) => left > 0)) continue;
       const before = r.fish ?? [];
-      const after = dryFish(before, dt);
+      const after = dryFish(before, step);
       if (after.some((left, i) => left <= 0 && before[i] > 0)) {
         audio.play("sparkle");
         floatText("Dried fish!", r.x, groundY(r.x, r.z) + 1.8, r.z);
@@ -976,10 +981,8 @@ export function tickChapterTwo(dt: number) {
       changed = true;
     }
   }
-  syncT += dt;
   const caught = Math.floor(fullCatch + 1e-6);
-  if (changed && (syncT > 0.25 || caught > g.rainCaught)) {
-    syncT = 0;
+  if (changed) {
     setGame({ buildings, ...(caught > g.rainCaught ? { rainCaught: caught } : {}) });
     if (caught > g.rainCaught) refreshQuest();
   }
