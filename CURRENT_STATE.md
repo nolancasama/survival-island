@@ -81,8 +81,8 @@ None. The user said "no router for now since no usage"; Claude built everything 
 
 ## Next Steps
 
-2. Classroom trials of Chapters 1–3 on Chromebooks; record findings.
-3. Fix what the trial shows; then a design pass for Milestone 5 (better housing).
+1. Classroom trials of Chapters 1–3 on Chromebooks; record findings.
+2. Fix what the trial shows; then a design pass for Milestone 5 (better housing).
 
 ## Repository State
 
