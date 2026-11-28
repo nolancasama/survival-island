@@ -1,5 +1,41 @@
 # Design Decisions
 
+## 2026-11-29 — Story reorganization: the cave and rescue become the Finale
+
+This decision supersedes the 2026-11-28 Day 5 failed-radio ending and its
+chapter numbering. The implemented story now runs through Day 8.
+
+| Chapter | Days | Ending |
+| --- | --- | --- |
+| 1 Survive | 1–3 | At bedtime, Kai spots the shipwreck's boxes. The existing cove shot and floating wreckage reveal the next destination. The Chapter 1 card leads to Day 4. |
+| 2 A Better Camp | 4–6 | Shipwreck Cove, Bamboo Grove and the rain catcher. Day 4 still opens with “Remember the boxes we saw?” and the passage opens at low tide. |
+| 3 Running Water | 7–8 | Upper Stream exploration and a bucket test on Day 7, then the pipe to camp, tank and final boil on Day 8. The chapter card leads to free play from Day 9. |
+
+- **Preserved Finale.** The former Days 4 and 5 are now **Finale: Discover**
+  and **Finale: Escape**. Their internal IDs are `-2` and `-1`, outside the
+  positive day numbers used by ordinary progression. The `?debug=1` picker
+  and `?e2e=1` hooks can start them and allow their saves to resume. Discover
+  sleeps into Escape. Escape's radio call succeeds and plays the existing
+  helicopter sequence through the Rescued card. Keep exploring returns to
+  Day 9. Milestone 12 will integrate this Finale into the expanded story.
+- **World gates.** Cave entry and the torch and signal fire recipes are Finale
+  features. The rockfall can be cleared during Finale: Escape. Previously
+  cleared paths stay open on migrated saves, and cave and cliff scenery stay
+  visible. The cove passage uses low tide, the bamboo grove its thicket, and
+  Upper Stream access the bridge and its own stairs shortcut.
+- **Lesson entry and vocabulary.** The teacher starts at Days 4 and 7 seed
+  the earlier chapters' progress. The developer picker offers Days 1–9 and
+  both Finale starts, with the earlier chapters complete and the Finale
+  equipment appropriate to each entry. Phrases first used in Chapters 2 and 3
+  receive their full reading, including “Can you help me?” during carrying.
+- **Saves v6.** Days 1–3 retain their day and steps. Former Days 4 and 5 move
+  to Day 4 morning with their inventory, buildings and facts. From former Day
+  6 onward, subtract two days and keep completed steps. Stored day markers
+  follow the new numbering. The clock is a fraction of the current day and
+  resets to dawn for saves moved to Day 4 morning. Historical cave and radio
+  facts remain available for compatibility, including `radioTried`. Finale
+  day gates control the story actions. Older saves migrate through v5.
+
 ## 2026-11-28 — Narrative correction and Chapter 3 (Milestone 4) design
 
 The user supplied a brief: move the rescue to the end of the story, and build

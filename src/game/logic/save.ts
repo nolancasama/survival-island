@@ -2,27 +2,28 @@ import type { Bag, CraftId, ItemId } from "../types";
 import { ITEMS } from "../types";
 import type { PhraseId } from "./english";
 import { PHRASES } from "./english";
-import type { QuestState, StepId } from "./quest";
+import { CHAPTER_TWO_FIRST_DAY, FINALE_CAVE_DAY, isFinaleDay, type QuestState, type StepId } from "./quest";
 import type { Stats } from "./stats";
 import type { PlacedBuilding } from "../world/placement";
 import { RECIPES } from "./crafting";
-import { dayStartT } from "./clock";
+import { dayStartT, lightAt } from "./clock";
 import type { Network } from "./waterworks";
 
 /**
  * Save data for resume (localStorage). Versioned: anything that does not
- * validate is discarded whole, never half-loaded. Valid older saves (v4, v3,
- * v2, v1) are migrated forward one version at a time.
+ * validate is discarded whole. Valid older saves are migrated forward one
+ * version at a time.
  */
 
-export const SAVE_KEY = "si.save.v5";
+export const SAVE_KEY = "si.save.v6";
 /** Previous save keys used for migration. */
+export const V5_SAVE_KEY = "si.save.v5";
 export const V4_SAVE_KEY = "si.save.v4";
 export const V3_SAVE_KEY = "si.save.v3";
 export const V2_SAVE_KEY = "si.save.v2";
 export const V1_SAVE_KEY = "si.save.v1";
 /** Current save schema version. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** Kai's answers and story flags so far (choices change what he says later). */
 export interface KaiSave {
@@ -33,17 +34,17 @@ export interface KaiSave {
   canTorch?: boolean;
   have?: "radio" | "metal";
   escapeMorning?: boolean;
-  /** Chapter 2: Day 6's morning talk finished (Kai set off for the cove). */
+  /** Chapter 2: Day 4's morning talk finished (Kai set off for the cove). */
   coveMorning?: boolean;
   /** Chapter 2: the answer to "What did you find?". */
   found?: "rope" | "canvas" | "box";
-  /** Chapter 2: Day 7's morning talk finished. */
+  /** Chapter 2: Day 5's morning talk finished. */
   groveMorning?: boolean;
   /** Chapter 2: "Let's build a rack." was said and Kai gave the frame. */
   rackPlan?: boolean;
-  /** Chapter 2: Day 8's morning talk finished (the catcher frame given). */
+  /** Chapter 2: Day 6's morning talk finished (the catcher frame given). */
   rainMorning?: boolean;
-  /** Chapter 3: Day 9's morning talk finished; the answer to "What can you see?"; the pipe plan; Day 10's morning. */
+  /** Chapter 3: Day 7's morning talk finished; the answer to "What can you see?"; the pipe plan; Day 8's morning. */
   upperMorning?: boolean;
   seen?: "waterfall" | "stream" | "rocks";
   pipePlan?: boolean;
@@ -53,7 +54,7 @@ export interface KaiSave {
 export type KaiStageSave = "camp" | "rockfall" | "clifftop" | "cove" | "upper";
 
 export interface SaveData {
-  v: 5;
+  v: typeof SAVE_VERSION;
   savedAt: number;
   quest: QuestState;
   bag: Bag;
@@ -100,7 +101,7 @@ export interface SaveData {
   signalLit: boolean;
   rescued: boolean;
   kaiStage: KaiStageSave;
-  // ---- v4: safe water and Chapter 2 (Days 6–8)
+  // ---- v4: safe water and Chapter 2
   /** Times collected water was boiled, and the last day it happened. */
   boiled: number;
   boiledDay: number;
@@ -120,10 +121,10 @@ export interface SaveData {
   fishDried: number;
   /** Cups caught while every stream fell into the barrel. */
   rainCaught: number;
- /** Day 8's rain has stopped. */
+  /** The rain lesson's storm has stopped. */
   rainDone: boolean;
-  // ---- v5: the moved rescue and Chapter 3 (Days 9–10)
-  /** Day 5's radio call has ended (it did not get through). */
+  // ---- v5: the moved rescue and Chapter 3
+  /** The radio call has ended, including the failed call in older saves. */
   radioTried: boolean;
   /** World facts: up on the Upper Stream, the stairs' fallen bamboo cut, the bucket and the tank filled. */
   reachedUpper: boolean;
@@ -134,7 +135,8 @@ export interface SaveData {
   water: Network;
 }
 
-type V4 = Omit<SaveData, "v" | "kaiStage" | "carry" | "radioTried" | "reachedUpper" | "stairsOpen" | "bucketFilled" | "tankFilled" | "water">
+type V5 = Omit<SaveData, "v"> & { v: 5 };
+type V4 = Omit<V5, "v" | "kaiStage" | "carry" | "radioTried" | "reachedUpper" | "stairsOpen" | "bucketFilled" | "tankFilled" | "water">
   & { v: 4; kaiStage: "camp" | "rockfall" | "clifftop" | "cove"; carry: "chest" | "barrel" | null };
 type V3 = Omit<V4, "v" | "kaiStage" | "boiled" | "boiledDay" | "coveOpen" | "groveOpen" | "reachedCove" | "coveBoxOpened" | "asked" | "chestTaken" | "barrelTaken" | "carry" | "fishDried" | "rainCaught" | "rainDone">
   & { v: 3; kaiStage: "camp" | "rockfall" | "clifftop" };
@@ -164,15 +166,18 @@ const validStructure = (b: Record<string, unknown>) =>
   && (b.fish === undefined || numList(b.fish));
 function validBase(raw: Record<string, unknown>): boolean {
   const q = raw.quest, st = raw.stats, p = raw.player;
-  if (!isObj(q) || !isNum(q.day) || typeof q.complete !== "boolean" || !Array.isArray(q.done) || !q.done.every(s => STEP_IDS.includes(s as StepId))) return false;
+  if (!isObj(q) || !isNum(q.day) || !Number.isInteger(q.day) || (q.day < 1 && !(raw.v === SAVE_VERSION && isFinaleDay(q.day)))) return false;
+  if (typeof q.complete !== "boolean" || !Array.isArray(q.done) || !q.done.every(s => STEP_IDS.includes(s as StepId))) return false;
   if (!validBag(raw.bag) || !isObj(st) || !isNum(st.hp) || !isNum(st.stamina) || !isNum(st.food) || !validPhrases(raw.known) || !validPhrases(raw.said) || !validCrafts(raw.unlocked) || !validCrafts(raw.crafted)) return false;
   if (!Array.isArray(raw.buildings) || !raw.buildings.every(b => isObj(b) && typeof b.id === "string" && typeof b.type === "string" && isNum(b.x) && isNum(b.z) && isNum(b.rot) && (b.lit === undefined || typeof b.lit === "boolean") && (b.built === undefined || typeof b.built === "boolean") && validStructure(b))) return false;
   if (!isObj(raw.taken) || !Object.values(raw.taken).every(isNum) || !isObj(p) || !isNum(p.x) || !isNum(p.z) || !isNum(p.yaw) || !isNum(raw.light) || !isNum(raw.ate) || typeof raw.metKai !== "boolean" || typeof raw.crateOpened !== "boolean" || !isObj(raw.kai) || !isNum(raw.savedAt)) return false;
   return true;
 }
-/** Phase 2 fields shared by v2, v3 and v4. */
+/** Clock and progression fields introduced in Phase 2. */
 function validPhaseTwo(raw: Record<string, unknown>): boolean {
-  if (!isNum(raw.t) || raw.t < 0 || raw.t > 1 || typeof raw.pathCleared !== "boolean" || typeof raw.bridgeBuilt !== "boolean" || !["gotWater", "drank", "caught", "cooked", "sleptDay"].every(k => isNum(raw[k]) && (raw[k] as number) >= 0)) return false;
+  if (!isNum(raw.t) || raw.t < 0 || raw.t > 1 || typeof raw.pathCleared !== "boolean" || typeof raw.bridgeBuilt !== "boolean" || !["gotWater", "drank", "caught", "cooked"].every(k => isNum(raw[k]) && (raw[k] as number) >= 0)) return false;
+  const sleptInFinale = raw.v === SAVE_VERSION && raw.sleptDay === FINALE_CAVE_DAY && isFinaleDay((raw.quest as QuestState).day);
+  if (!isNum(raw.sleptDay) || (raw.sleptDay < 0 && !sleptInFinale)) return false;
   if (raw.daySaid !== undefined && !validPhrases(raw.daySaid)) return false;
   if (raw.dayNew !== undefined && !validPhrases(raw.dayNew)) return false;
   return true;
@@ -190,7 +195,7 @@ function validKai(k: Record<string, unknown>, chapterTwo: boolean, chapterThree 
 }
 const PHASE_THREE = ["enteredCave", "caveBoxOpened", "cliffOpen", "reachedClifftop", "signalLit", "rescued"];
 
-/** Chapter 2 fields shared by v4 and v5. */
+/** Fields introduced in Chapter 2. */
 function validChapterTwo(raw: Record<string, unknown>): boolean {
   if (!["coveOpen", "groveOpen", "reachedCove", "coveBoxOpened", "chestTaken", "barrelTaken", "rainDone"].every(key => isBool(raw[key]))) return false;
   if (!["boiled", "boiledDay", "fishDried", "rainCaught"].every(key => isNum(raw[key]) && (raw[key] as number) >= 0)) return false;
@@ -203,13 +208,18 @@ function validNetwork(v: unknown): v is Network {
     && v.pipes.every((p) => isObj(p) && typeof p.id === "string" && typeof p.from === "string" && typeof p.to === "string" && (p.kind === "long" || p.kind === "short"));
 }
 
-/** Validate a version 5 save. */
+/** Validate the fields shared by version 5 and the current version. */
+function validCurrentFields(raw: Record<string, unknown>): boolean {
+  if (!validBase(raw) || !validPhaseTwo(raw) || !validKai(raw.kai as Record<string, unknown>, true, true)) return false;
+  if (!PHASE_THREE.every(key => isBool(raw[key])) || !["camp", "rockfall", "clifftop", "cove", "upper"].includes(raw.kaiStage as string)) return false;
+  if (!validChapterTwo(raw) || !(raw.carry === null || raw.carry === "chest" || raw.carry === "barrel" || raw.carry === "tank")) return false;
+  return ["radioTried", "reachedUpper", "stairsOpen", "bucketFilled", "tankFilled"].every(key => isBool(raw[key])) && validNetwork(raw.water);
+}
 export function validateSave(raw: unknown): SaveData | null {
-  if (!isObj(raw) || raw.v !== 5 || !validBase(raw) || !validPhaseTwo(raw) || !validKai(raw.kai as Record<string, unknown>, true, true)) return null;
-  if (!PHASE_THREE.every(key => isBool(raw[key])) || !["camp", "rockfall", "clifftop", "cove", "upper"].includes(raw.kaiStage as string)) return null;
-  if (!validChapterTwo(raw) || !(raw.carry === null || raw.carry === "chest" || raw.carry === "barrel" || raw.carry === "tank")) return null;
-  if (!["radioTried", "reachedUpper", "stairsOpen", "bucketFilled", "tankFilled"].every(key => isBool(raw[key])) || !validNetwork(raw.water)) return null;
-  return raw as unknown as SaveData;
+  return isObj(raw) && raw.v === SAVE_VERSION && validCurrentFields(raw) ? raw as unknown as SaveData : null;
+}
+function validateV5(raw: unknown): V5 | null {
+  return isObj(raw) && raw.v === 5 && validCurrentFields(raw) ? raw as unknown as V5 : null;
 }
 function validateV4(raw: unknown): V4 | null {
   if (!isObj(raw) || raw.v !== 4 || !validBase(raw) || !validPhaseTwo(raw) || !validKai(raw.kai as Record<string, unknown>, true)) return null;
@@ -299,7 +309,7 @@ export function migrateV4(raw: unknown): SaveData | null {
   const old = validateV4(raw);
   if (!old) return null;
   const freePlay = old.quest.day >= 9;
-  return {
+  return migrateV5({
     ...old,
     v: 5,
     kai: { ...old.kai },
@@ -314,6 +324,42 @@ export function migrateV4(raw: unknown): SaveData | null {
     bucketFilled: false,
     tankFilled: false,
     water: { joints: [], pipes: [], next: 1 }
+  });
+}
+
+/** References to the removed days count as activity before Chapter 2. */
+function renumberV5Day(day: number): number {
+  if (day <= 3) return day;
+  return Math.max(3, day - 2);
+}
+
+/** Move old cave and clifftop saves to the start of Chapter 2. */
+export function migrateV5(raw: unknown): SaveData | null {
+  const old = validateV5(raw);
+  if (!old) return null;
+  if (old.quest.day <= 3) return { ...old, v: SAVE_VERSION };
+  if (old.quest.day <= 5) {
+    const day = CHAPTER_TWO_FIRST_DAY;
+    const t = dayStartT(day);
+    return {
+      ...old,
+      v: SAVE_VERSION,
+      quest: { day, done: [], complete: false },
+      t,
+      light: lightAt(t),
+      daySaid: [],
+      dayNew: [],
+      sleptDay: day - 1,
+      boiledDay: renumberV5Day(old.boiledDay),
+      kaiStage: "camp"
+    };
+  }
+  return {
+    ...old,
+    v: SAVE_VERSION,
+    quest: { ...old.quest, day: renumberV5Day(old.quest.day) },
+    sleptDay: renumberV5Day(old.sleptDay),
+    boiledDay: renumberV5Day(old.boiledDay)
   };
 }
 /** Serialize current save data. */
@@ -329,11 +375,11 @@ export function parseSave(text: string | null): SaveData | null {
   }
 }
 
-/** Load v5, then safely migrate v4, v3, v2 and v1 (each argument is that key's stored text). */
-export function loadSaveText(v5Text: string | null, v4Text?: string | null, v3Text?: string | null, v2Text?: string | null, v1Text?: string | null): SaveData | null {
-  const v5 = parseSave(v5Text);
-  if (v5) return v5;
-  for (const [text, migrate] of [[v4Text, migrateV4], [v3Text, migrateV3], [v2Text, migrateV2], [v1Text, migrateV1]] as const) {
+/** Load v6, then try each older key in descending version order. */
+export function loadSaveText(v6Text: string | null, v5Text?: string | null, v4Text?: string | null, v3Text?: string | null, v2Text?: string | null, v1Text?: string | null): SaveData | null {
+  const current = parseSave(v6Text);
+  if (current) return current;
+  for (const [text, migrate] of [[v5Text, migrateV5], [v4Text, migrateV4], [v3Text, migrateV3], [v2Text, migrateV2], [v1Text, migrateV1]] as const) {
     try {
       const migrated = migrate(JSON.parse(text ?? ""));
       if (migrated) return migrated;

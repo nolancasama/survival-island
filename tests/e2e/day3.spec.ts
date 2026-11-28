@@ -155,7 +155,7 @@ async function resume(page: Page) {
   await until(page, "save restored into exploration", idle);
 }
 
-test("tapping: Day 3 Explore through the card, then the Day 4 morning", async ({ page }) => {
+test("tapping: Day 3 ends with a look at the wreckage and the Chapter 1 card, then the cove opens on Day 4", async ({ page }) => {
   const errors = await precondition("game boot", () => boot(page));
   await morning(page);
   let s = await state(page);
@@ -185,33 +185,48 @@ test("tapping: Day 3 Explore through the card, then the Day 4 morning", async ({
   await hook(page, "setClock", 0.9);
   await until(page, "Day 3 night", (st) => st.isNight);
   await at(page, "bE2eShelter");
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("fast", "0");
+    history.replaceState(null, "", url);
+  });
   await page.keyboard.press("KeyE");
   await answer(page, "sleep");
+  await until(page, "Kai points out the shipwreck boxes", (st) => st.line?.by === "kai" && st.line.en === "Look! Boxes from the ship!");
+  await page.keyboard.press("KeyE");
+  await until(page, "camera cuts to the wreckage in the cove", (st) => st.coveLook && !st.chapterTwo.coveOpen && st.line?.en === "They're in the next cove!");
+  await page.keyboard.press("KeyE");
   await until(page, "Day 3 card after sleeping", (st) => st.screen === "dayEnd" && st.sleptDay === 3);
   s = await state(page);
   expect(s.quest.complete).toBe(true);
   expect(s.quest.done).toEqual(expect.arrayContaining(["bridge", "container", "water", "boil", "drink", "rod", "fish", "cook", "sleep"]));
   expect(s.counters).toEqual({ gotWater: 1, drank: 1, caught: 1, cooked: 1 });
   expect(s.daySaid).toEqual(expect.arrayContaining(["wantWater", "buildBridge", "craftContainer", "getWater", "boilWater", "drinkWater", "craftRod", "catchFish", "cookFish", "eatFish", "sleep"]));
-  await expect(page.getByTestId("dayend")).toContainText("Next: Day 4: Discover");
-  await expect(page.getByTestId("dayend")).not.toContainText("To be continued");
-  await expect(page.getByTestId("next-day")).toHaveText(/Day 4/);
+  await expect(page.getByRole("heading", { name: /Chapter 1 complete!/ })).toBeVisible();
+  await expect(page.getByTestId("chapter-done")).toContainText("Chapter 1: Survive");
+  await expect(page.getByTestId("dayend")).toContainText("Next: Day 4: Shipwreck Cove");
+  await expect(page.getByTestId("next-chapter")).toContainText("Chapter 2");
   await expect(page.getByTestId("dayend").getByRole("button")).toHaveCount(1);
   await expect(page.getByTestId("to-title")).toHaveCount(0);
   await expect(page.getByTestId("said")).toContainText("I want to make a cup.");
-  await page.getByTestId("next-day").click();
-  await until(page, "Day 4 torch question", (st) => st.day === 4 && st.prompt?.question === "Can you make a torch?");
-  await answer(page, "yesICan");
-  await until(page, "Day 4 morning finished", idle);
+  await page.getByTestId("next-chapter").click();
+  await until(page, "Day 4 remembers the boxes", (st) => st.day === 4 && st.line?.en === "Good morning! Remember the boxes we saw? Let's make our camp better!");
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("fast", "1");
+    history.replaceState(null, "", url);
+  });
+  await page.keyboard.press("KeyE");
+  await until(page, "Day 4 cove morning finished", (st) => st.chapterTwo.coveOpen && st.step === "cove" && st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt);
   s = await state(page);
   expect(s.screen).toBe("game");
   expect(s.freePlay).toBe(false);
   expect(s.sleptDay).toBe(3);
   expect(s.isNight).toBe(false);
-  expect(s.step).toBe("torch");
-  expect(s.kai.canTorch).toBe(true);
-  expect(s.unlocked).toContain("torch");
-  expect(s.beacons).toContain("caveMouth");
+  expect(s.cliffOpen).toBe(false);
+  expect(s.unlocked).not.toContain("torch");
+  expect(s.unlocked).not.toContain("signalFire");
+  expect(s.beacons).toContain("covePassage");
   await expect(page.getByTestId("dayend")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

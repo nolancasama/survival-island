@@ -4,14 +4,14 @@ import { ITEMS, type Bag, type ItemId } from "../types";
 import type { PhraseId } from "../logic/english";
 import { addItem, count, hasAll, removeAll, stackLimit } from "../logic/inventory";
 import { pace } from "../logic/pace";
-import { currentStep, CATCHER_POLES, RACK_POLES } from "../logic/quest";
+import { currentStep, CATCHER_POLES, RACK_POLES, CHAPTER_TWO_FIRST_DAY, GROVE_DAY } from "../logic/quest";
 import { spend } from "../logic/stats";
 import { HEAVY, FIRE_OUT_SECONDS, RAIN_DAY, easeRain, rainWanted } from "../logic/weather";
 import {
   START_HEIGHTS, catcherBuilt, catcherFlow, dryFish, fillBarrel, flowAnswer, openSockets, rackFrameComplete, rackSlots,
   rackStable, toLocal, type Flow, type FlowProblem
 } from "../logic/structures";
-import { groundY, KAI_HOME } from "../world/island";
+import { groundY } from "../world/island";
 import {
   COVE_BARREL, COVE_CRATE, COVE_PASSAGE, GROVE, GROVE_GATE, KAI_COVE, KAI_COVE_ROUTE, SEA_CHEST, reachedCoveAt
 } from "../world/chapter2";
@@ -26,7 +26,7 @@ import { walkKaiRoute } from "../kaiRoute";
 import { audio } from "../../audio/audio";
 
 /**
- * Chapter 2 "A Better Camp" (Days 6–8; EXPANSION_PLAN.md Milestones 1–3).
+ * Chapter 2 "A Better Camp" (Days 4–6; EXPANSION_PLAN.md Milestones 1–3).
  * The design is frozen in DESIGN_DECISIONS.md, "2026-11-23 — Chapter 2".
  */
 
@@ -56,7 +56,7 @@ export function nearCamp(x: number, z: number, buildings: readonly PlacedBuildin
   return buildings.some((b) => (b.type === "shelter" || b.type === "campfire") && Math.hypot(b.x - x, b.z - z) <= CAMP_RADIUS);
 }
 
-/** A storage box at camp, as the Day 6 step counts it. */
+/** A storage box at camp, as the Day 4 step counts it. */
 export function storageAtCamp(buildings: readonly PlacedBuilding[]): boolean {
   return buildings.some((b) => b.type === "storage" && nearCamp(b.x, b.z, buildings));
 }
@@ -66,7 +66,7 @@ const newId = () => `b${Date.now().toString(36)}${buildingSeq++}`;
 
 // ------------------------------------------------------------ morning talks
 
-/** Day 6: low tide opens the passage, and Kai sets off for the cove. */
+/** Day 4: low tide opens the passage, and Kai sets off for the cove. */
 export async function coveMorning() {
   await say("kai", "Good morning! Remember the boxes we saw? Let's make our camp better!", "おはよう！ みた はこ、 おぼえてる？ キャンプを もっと よく しよう！");
   await say("kai", "Our bags are full. We need a big box.", "かばんが いっぱいだね。 おおきな はこが いるよ。");
@@ -88,7 +88,7 @@ export async function coveMorning() {
   save();
 }
 
-/** Day 7: the rack plan and the bamboo thicket. */
+/** Day 5: the rack plan and the bamboo thicket. */
 export async function groveMorning() {
   await say("kai", "Good morning! Fish go bad fast. Let's dry fish on a rack!", "おはよう！ さかなは すぐ いたむね。 ほしだなで ほそう！");
   await say("kai", `We need bamboo poles. Get ${RACK_POLES === 9 ? "nine" : String(RACK_POLES)} poles.`, `たけの ぼうが ${RACK_POLES}ほん いるよ。`, {
@@ -100,7 +100,7 @@ export async function groveMorning() {
   save();
 }
 
-/** Day 8: it is raining, the fire is out, and the rain is water. */
+/** Day 6: it is raining, the fire is out, and the rain is water. */
 export async function rainMorning() {
   await say("kai", "Good morning! … Oh!", "おはよう！ …あっ！");
   await ask({ kind: "command", options: ["raining"], picture: "rain", question: { en: "How's the weather?", by: "kai" }, readQuestion: true, readSentence: true });
@@ -124,12 +124,12 @@ export async function rainMorning() {
 
 const numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-/** Repeatable hints on Days 6–8, matching the step targets. */
+/** Repeatable hints on Days 4–6, matching the step targets. */
 export async function helpChapterTwo(day: number) {
   const g = getGame();
   const step = currentStep(g.quest)?.id;
   showChapterTwoTarget();
-  if (day === 6) {
+  if (day === CHAPTER_TWO_FIRST_DAY) {
     switch (step) {
       case "cove":
         await say("kai", "Come to the cove! Walk between the rocks.", "いりえに おいで！ いわの あいだを とおってね。");
@@ -149,7 +149,7 @@ export async function helpChapterTwo(day: number) {
         return;
     }
   }
-  if (day === 7) {
+  if (day === GROVE_DAY) {
     if (step === "rackSite" || (step === "poles" && count(g.bag, "pole") >= RACK_POLES)) {
       if (!g.kai.rackPlan && count(g.bag, "rack") === 0 && !g.buildings.some((b) => b.type === "rack")) return planRack();
     }
@@ -178,7 +178,7 @@ export async function helpChapterTwo(day: number) {
         return;
     }
   }
-  if (day === 8) {
+  if (day === RAIN_DAY) {
     switch (step) {
       case "poles":
         await say("kai", "Get four bamboo poles.", "たけの ぼうを 4ほん あつめよう。", { icons: [{ item: "pole", n: CATCHER_POLES }] });
@@ -468,8 +468,8 @@ export async function putDown() {
   rt.player.action = { kind: "gather", t0: rt.time };
   refreshQuest();
   save();
-  if (kind === "chest" && getGame().quest.day === 6 && storageAtCamp(getGame().buildings) && !getGame().kai.found) await chestHome();
-  else if (kind === "chest" && getGame().quest.day === 6 && !storageAtCamp(getGame().buildings)) {
+  if (kind === "chest" && getGame().quest.day === CHAPTER_TWO_FIRST_DAY && storageAtCamp(getGame().buildings) && !getGame().kai.found) await chestHome();
+  else if (kind === "chest" && getGame().quest.day === CHAPTER_TWO_FIRST_DAY && !storageAtCamp(getGame().buildings)) {
     toast({ en: "Take it to the camp!", ja: "キャンプまで はこぼう！", icon: "shelter", tone: "info" });
   }
 }
@@ -521,7 +521,7 @@ export function needAxe(): boolean {
   return true;
 }
 
-/** "Cut the bamboo." at the thicket opens the trail to the grove (Day 7). */
+/** "Cut the bamboo." at the thicket opens the trail to the grove (Day 5). */
 export async function cutGroveGate() {
   if (getGame().groveOpen || needAxe()) return;
   const said = await ask({ kind: "command", options: ["cutBamboo"], picture: "pole", cancellable: true, readSentence: true });
@@ -916,7 +916,7 @@ export function weatherFrame(dt: number) {
 let syncT = 0;
 let fullCatch = 0;
 
-/** Live play only: fires going out, barrels filling, fish drying, arriving in the cove, Day 8's rain stopping. */
+/** Live play only: fires going out, barrels filling, fish drying, arriving in the cove, Day 6's rain stopping. */
 export function tickChapterTwo(dt: number) {
   const g = getGame();
   if (!g.reachedCove && g.coveOpen && reachedCoveAt(rt.player.x, rt.player.z)) {
@@ -986,7 +986,7 @@ export function tickChapterTwo(dt: number) {
     setGame({ buildings, ...(caught > g.rainCaught ? { rainCaught: caught } : {}) });
     if (caught > g.rainCaught) refreshQuest();
   }
-  // Day 8: the rain keeps falling until the catcher works, then a little longer.
+  // Day 6: the rain keeps falling until the catcher works, then a little longer.
   if (g.quest.day === RAIN_DAY && !g.rainDone && g.rainCaught > 0) {
     if (rt.catcherWorkedAt < 0) rt.catcherWorkedAt = rt.simTime;
     if (rt.simTime - rt.catcherWorkedAt >= pace(g.settings.classroom).rainStopSeconds) {
@@ -1025,7 +1025,7 @@ export function restoreChapterTwo() {
   if (rainWanted(g.quest.day, rt.clock, g.rainDone)) rt.rain.k = 1;
 }
 
-/** Day 8 dawns raining: any campfire left in the open is out. */
+/** Day 6 dawns raining: any campfire left in the open is out. */
 export function rainDawn() {
   const g = getGame();
   rt.rain.k = 1;
@@ -1033,20 +1033,3 @@ export function rainDawn() {
   setGame({ buildings: g.buildings.map((b) => (b.type === "campfire" && b.lit ? { ...b, lit: false } : b)) });
   for (const b of g.buildings) if (b.type === "campfire") rt.fireT0.delete(b.id);
 }
-
-/** The camp a Chapter 2 start begins with: a lit campfire and a built tent near Kai's lean-to. */
-export const CHAPTER_TWO_CAMP: ReadonlyArray<PlacedBuilding> = [
-  { id: "ch2-fire", type: "campfire", x: -6, z: 4.5, rot: 0, lit: true },
-  { id: "ch2-tent", type: "shelter", x: -2.5, z: 7, rot: 0, built: true }
-];
-
-/** Chapter 1's sentences, all known after the rescue (a Chapter 2 start begins with them). */
-export const CHAPTER_ONE_PHRASES: PhraseId[] = [
-  "hungry", "getCoconut", "eatCoconut", "needWater", "getWood", "getStone", "yesICan", "craftCampfire", "makeFire", "sleep",
-  "craftAxe", "cutTree", "getLeaves", "craftShelter", "buildShelter", "openBox", "wantWater", "buildBridge", "craftContainer", "getWater",
-  "boilWater", "drinkWater", "craftRod", "catchFish", "cookFish", "eatFish", "craftTorch", "goCave", "getMetal", "haveRadio",
-  "canHelp", "craftSignalFire", "needHelp"
-];
-
-/** Kai's home, used when a Chapter 2 start has to place him before the morning. */
-export const KAI_START = { x: KAI_HOME.x, z: KAI_HOME.z };

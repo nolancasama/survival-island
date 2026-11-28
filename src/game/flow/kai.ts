@@ -1,7 +1,7 @@
 import { getGame, setGame, toast } from "../store";
 import { rt, floatText } from "../runtime";
 import { addItem, count } from "../logic/inventory";
-import { currentStep, readyToSleep } from "../logic/quest";
+import { CHAPTER_TWO_FIRST_DAY, GROVE_DAY, RAIN_DAY, CHAPTER_THREE_FIRST_DAY, TANK_DAY, LAST_STORY_DAY, FINALE_CAVE_DAY, RADIO_DAY, currentStep, readyToSleep, worldDay } from "../logic/quest";
 import { pace, recipeNeeds } from "../logic/pace";
 import { BRIDGE, CRATE, FALLEN_TREE, FISH_SPOTS, WATER_SPOTS, groundY } from "../world/island";
 import { CAVE_BOX } from "../world/phase3";
@@ -67,10 +67,10 @@ export async function talkToKai() {
     else if (g.quest.day === 1) await helpAgain();
     else if (g.quest.day === 2) await helpDayTwo();
     else if (g.quest.day === 3) await helpDayThree();
-    else if (g.quest.day === 4) await helpDayFour();
-    else if (g.quest.day === 5) await helpDayFive();
-    else if (g.quest.day >= 6 && g.quest.day <= 8) await helpChapterTwo(g.quest.day);
-    else if (g.quest.day === 9 || g.quest.day === 10) await talkChapterThree(g.quest.day);
+    else if (g.quest.day === FINALE_CAVE_DAY) await helpDiscover();
+    else if (g.quest.day === RADIO_DAY) await helpEscape();
+    else if (g.quest.day >= CHAPTER_TWO_FIRST_DAY && g.quest.day <= RAIN_DAY) await helpChapterTwo(g.quest.day);
+    else if (g.quest.day === CHAPTER_THREE_FIRST_DAY || g.quest.day === TANK_DAY) await talkChapterThree(g.quest.day);
     else await whatDoYouNeed();
   } finally {
     endConversation();
@@ -86,14 +86,14 @@ export async function morningTalk(day: number) {
   try {
     if (day === 2) await dayTwoMorning();
     else if (day === 3) await dayThreeMorning();
-    else if (day === 4) await dayFourMorning();
-    else if (day === 5) await dayFiveMorning();
-    else if (day === 6) await coveMorning();
-    else if (day === 7) await groveMorning();
-    else if (day === 8) await rainMorning();
-    else if (day === 9) await upperMorning();
-    else if (day === 10) await tankMorning();
-    else if (day > 10) await freePlayMorning();
+    else if (day === FINALE_CAVE_DAY) await discoverMorning();
+    else if (day === RADIO_DAY) await escapeMorning();
+    else if (day === CHAPTER_TWO_FIRST_DAY) await coveMorning();
+    else if (day === GROVE_DAY) await groveMorning();
+    else if (day === RAIN_DAY) await rainMorning();
+    else if (day === CHAPTER_THREE_FIRST_DAY) await upperMorning();
+    else if (day === TANK_DAY) await tankMorning();
+    else if (day > LAST_STORY_DAY) await freePlayMorning();
     else await say("kai", "Good morning! Let's explore the island!", "おはよう！ しまを たんけんしよう！");
   } finally {
     endConversation();
@@ -118,31 +118,31 @@ async function bedtime() {
   else await say("kai", "It's late. Let's sleep by the fire.", "もう おそいね。 火の そばで ねよう。");
 }
 
-/** The evening remembers Day 3's choice, then looks ahead on Day 4. */
+/** Kai reflects on the day's work before bed. */
 export async function dayThreeThanks() {
   const g = getGame();
-  if (g.quest.day === 4) {
+  if (g.quest.day === FINALE_CAVE_DAY) {
     await say("kai", "Tomorrow, let's call for help!", "あしたは たすけを よぼう！");
     return;
   }
   // Chapter 2 evenings look back at the day's improvement.
-  if (g.quest.day === 6) {
+  if (g.quest.day === CHAPTER_TWO_FIRST_DAY) {
     await say("kai", "Our camp has a big box now!", "キャンプに おおきな はこが できたね！");
     return;
   }
-  if (g.quest.day === 7) {
+  if (g.quest.day === GROVE_DAY) {
     await say("kai", "Dried fish! Now we have food for later.", "ほしざかな！ これで あとの たべものも あるね。");
     return;
   }
-  if (g.quest.day === 8) {
+  if (g.quest.day === RAIN_DAY) {
     await say("kai", "Rain water at our camp! We did it!", "キャンプで あまみずが ためられた！ やったね！");
     return;
   }
-  if (g.quest.day === 9) {
+  if (g.quest.day === CHAPTER_THREE_FIRST_DAY) {
     await say("kai", "Water flows down a pipe! Tomorrow, a long pipe to our camp!", "みずは パイプを ながれるね！ あしたは キャンプまで ながい パイプ！");
     return;
   }
-  if (g.quest.day === 10) {
+  if (g.quest.day === TANK_DAY) {
     await say("kai", "Water at our camp, every day! We did it!", "まいにち キャンプに みずが くる！ やったね！");
     return;
   }
@@ -252,7 +252,7 @@ async function teachRod() {
   unlock("rod", "fishing rod", "つりざお");
 }
 
-async function dayFourMorning() {
+async function discoverMorning() {
   await say("kai", "Good morning! Look at the cave.", "おはよう！ どうくつを みて。");
   await say("kai", "The cave is dark.", "どうくつは くらいね。");
   const can = await ask({
@@ -273,7 +273,7 @@ async function dayFourMorning() {
   showPlaces(["caveMouth"]);
 }
 
-async function dayFiveMorning() {
+async function escapeMorning() {
   await say("kai", "Good morning! Let's call for help!", "おはよう！ たすけを よぼう！");
   await say("kai", "Let's go to the clifftop. But rocks are on the path.", "がけの うえへ いこう。 でも みちに いわが あるんだ。");
   await say("kai", "I'll meet you there.", "そこで あおうね。");
@@ -283,8 +283,8 @@ async function dayFiveMorning() {
   save();
 }
 
-/** Repeatable Day 5 hints share their targets with classroom automatic help. */
-async function helpDayFive() {
+/** Repeatable Finale escape hints share their targets with classroom automatic help. */
+async function helpEscape() {
   const g = getGame();
   showStepTarget();
   switch (currentStep(g.quest)?.id) {
@@ -317,7 +317,7 @@ async function helpDayFive() {
 }
 
 /** Before the radio is found, Kai points toward the cave's next discovery. */
-async function helpDayFour() {
+async function helpDiscover() {
   const g = getGame();
   if (count(g.bag, "radio") > 0 && g.kai.have === undefined) {
     const have = await ask({
@@ -455,7 +455,7 @@ async function whatDoYouNeed() {
   const leaves = g.pathCleared || g.unlocked.includes("shelter");
   const need = await ask({
     kind: "choice",
-    options: g.quest.day >= 3 ? ["needWater", "needFood", "needWood", "needLeaves"] : leaves ? ["needWood", "needStone", "needLeaves"] : ["needWood", "needStone", "needFood"],
+    options: worldDay(g.quest.day) >= 3 ? ["needWater", "needFood", "needWood", "needLeaves"] : leaves ? ["needWood", "needStone", "needLeaves"] : ["needWood", "needStone", "needFood"],
     question: { en: "What do you need?", by: "kai" },
     readQuestion: true
   });

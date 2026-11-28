@@ -45,7 +45,7 @@ const W = {
   have: ["have", "has", "had", "half", "hab"],
   radio: ["radio", "radios", "rajio", "radial", "video"],
   help: ["help", "helps", "helped", "health", "hell", "herb", "heap"],
-  // Chapter 2 (Days 6–8).
+  // Chapter 2 (Days 4–6).
   what: ["what", "what's", "whats", "wat", "watt", "white"],
   this: ["this", "these", "dis", "thiz", "is"],
   canvas: ["canvas", "canvases", "campus", "canvass", "kanbasu", "cloth", "sail"],
@@ -74,7 +74,7 @@ const W = {
   not: ["doesn't", "dosent", "does", "not", "don't", "dont", "isn't", "no"],
   try: ["try", "tries", "trying", "tried", "tri", "chai", "cry", "again"],
   boil: ["boil", "boils", "boiled", "boiling", "boy", "bowl", "foil", "oil", "spoil"],
-  // Chapter 3 (Days 9–10).
+  // Chapter 3 (Days 7–8).
   see: ["see", "sea", "she", "si", "seeing", "saw", "look", "looking", "watch"],
   waterfall: ["waterfall", "waterfalls", "falls", "fall", "fool", "foll", "watafall"],
   stream: ["stream", "streams", "string", "strim", "scream", "river"],
@@ -245,7 +245,7 @@ export const PHRASES: Record<PhraseId, Phrase> = {
   needMetal: { id: "needMetal", en: "I need metal.", keys: [W.need, W.metal], distractors: ["needWood", "needStone"] },
   wantFish: { id: "wantFish", en: "I want to catch a fish.", keys: [[...W.want, ...W.catch], W.fish], distractors: ["wantWater", "needWater"] },
 
-  // Chapter 2: Shipwreck Cove (Day 6).
+  // Chapter 2: Shipwreck Cove (Day 4).
   askWhat: { id: "askWhat", en: "What is this?", keys: [W.what], distractors: ["openBox", "canHelp"] },
   getCanvas: { id: "getCanvas", en: "Get the canvas.", keys: [W.get, W.canvas], distractors: ["getRope", "openBox"] },
   getRope: { id: "getRope", en: "Get the rope.", keys: [W.get, W.rope], distractors: ["getCanvas", "getWood"] },
@@ -257,14 +257,14 @@ export const PHRASES: Record<PhraseId, Phrase> = {
   foundCanvas: { id: "foundCanvas", en: "I found canvas.", keys: [W.found, W.canvas] },
   foundBox: { id: "foundBox", en: "I found a box.", keys: [W.found, W.box] },
   needBox: { id: "needBox", en: "I need a box.", keys: [W.need, W.box], distractors: ["needWood", "needPoles"] },
-  // Chapter 2: the Bamboo Grove (Day 7).
+  // Chapter 2: the Bamboo Grove (Day 5).
   cutBamboo: { id: "cutBamboo", en: "Cut the bamboo.", keys: [W.cut, W.bamboo], distractors: ["cutTree", "getWood"] },
   buildRack: { id: "buildRack", en: "Let's build a rack.", keys: [W.build, W.rack], distractors: ["buildShelter", "buildBridge"] },
   tooLong: { id: "tooLong", en: "It's too long.", keys: [W.long], forbid: W.short, distractors: ["tooShort", "tooHeavy"] },
   tooShort: { id: "tooShort", en: "It's too short.", keys: [W.short], forbid: W.long, distractors: ["tooLong", "tooHeavy"] },
   dryFish: { id: "dryFish", en: "Put the fish on the rack.", keys: [W.put, W.fish], distractors: ["cookFish", "eatFish"] },
   needPoles: { id: "needPoles", en: "I need poles.", keys: [W.need, W.pole], distractors: ["needWood", "needBox"] },
-  // Chapter 2: rain (Day 8).
+  // Chapter 2: rain (Day 6).
   raining: { id: "raining", en: "It's raining.", keys: [W.rain], distractors: ["tooHeavy", "hungry"] },
   weNeedWater: { id: "weNeedWater", en: "We need water.", keys: [W.need, W.water], distractors: ["needBox", "needPoles"] },
   carryBarrel: { id: "carryBarrel", en: "Carry the barrel.", keys: [W.carry, W.barrel], distractors: ["carryBox", "getWater"] },
@@ -278,7 +278,7 @@ export const PHRASES: Record<PhraseId, Phrase> = {
   tryAgain: { id: "tryAgain", en: "Let's try again.", keys: [W.try], distractors: ["goBack", "putHere"] },
   boilWater: { id: "boilWater", en: "Boil the water.", keys: [W.boil, W.water], distractors: ["drinkWater", "cookFish"] },
 
-  // Chapter 3: the Upper Stream (Days 9–10).
+  // Chapter 3: the Upper Stream (Days 7–8).
   seeWaterfall: { id: "seeWaterfall", en: "I see a waterfall.", keys: [W.see, W.waterfall] },
   seeStream: { id: "seeStream", en: "I see a stream.", keys: [W.see, W.stream] },
   seeRocks: { id: "seeRocks", en: "I see big rocks.", keys: [W.see, W.bigRock] },

@@ -1,17 +1,17 @@
+import { RAIN_DAY } from "./quest";
+export { RAIN_DAY };
+
 /**
  * Scripted rain (Chapter 2). Never random and never blocking, as the brief
- * requires: Day 8 dawns raining until the rain catcher works (then a little
- * longer, see pace.rainStopSeconds), and from Day 9 on a short shower falls at
- * the same time every day. Days 1–7 are always dry.
+ * requires: Day 6 dawns raining until the rain catcher works (then a little
+ * longer, see pace.rainStopSeconds), and from Day 7 on a short shower falls at
+ * the same time every numbered day.
  */
 
 /** The daily free-play shower, as day-clock times (0 sunrise … CAP golden hour). */
 export const SHOWER = { from: 0.25, to: 0.33 } as const;
 
-/** The rain day of Chapter 2. */
-export const RAIN_DAY = 8;
-
-/** Whether it should be raining now. `rainDone` is Day 8's rain having stopped. */
+/** Whether it should be raining now. `rainDone` is Day 6's rain having stopped. */
 export function rainWanted(day: number, t: number, rainDone: boolean): boolean {
   if (day === RAIN_DAY) return !rainDone;
   if (day > RAIN_DAY) return t >= SHOWER.from && t < SHOWER.to;

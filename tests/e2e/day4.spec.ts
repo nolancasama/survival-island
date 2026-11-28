@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { FINALE_CAVE_DAY, FINALE_ESCAPE_DAY } from "../../src/game/logic/quest";
 import { boot, firstNode, goTo, hook, state, tap, waitFor, type SiState } from "./helpers";
 
 /** Missing setup is a harness error, never a product pass or failure. */
@@ -37,9 +38,10 @@ async function fast(page: Page, on: boolean) {
 
 async function morning(page: Page, yes: boolean) {
   await hook(page, "setMic", false);
-  await hook(page, "startDay", 4);
-  await until(page, "Day 4 morning torch question", (s) => s.day === 4 && s.prompt?.question === "Can you make a torch?");
-  expect((await state(page)).prompt?.choices).toEqual(["yesICan", "noICant"]);
+  await hook(page, "startDay", FINALE_CAVE_DAY);
+  await until(page, "Finale Discover morning torch question", (s, day) => s.day === day && s.prompt?.question === "Can you make a torch?", FINALE_CAVE_DAY);
+  const before = await state(page);
+  expect(before.prompt?.choices).toEqual(["yesICan", "noICant"]);
   await fast(page, false);
   await answer(page, yes ? "yesICan" : "noICant");
   await until(page, "morning answer reply", (s, affirmative) => s.line?.en === (affirmative ? "Show me!" : "Here are some leaves."), yes);
@@ -48,9 +50,10 @@ async function morning(page: Page, yes: boolean) {
   await until(page, "torch recipe unlocked after morning", (s) => s.mode === "explore" && s.unlocked.includes("torch"));
   const s = await state(page);
   expect(s.kai.canTorch).toBe(yes);
-  expect(s.bag.leaves ?? 0).toBe(yes ? 0 : 1);
+  expect(s.bag.leaves ?? 0).toBe((before.bag.leaves ?? 0) + (yes ? 0 : 1));
   expect(s.beacons).toContain("caveMouth");
   expect(s.bridgeBuilt).toBe(true);
+  expect(s.chapterThree.tankFilled).toBe(true);
   expect(s.step).toBe("torch");
 }
 
@@ -134,7 +137,7 @@ async function leave(page: Page) {
 }
 
 for (const branch of [{ yes: true, have: "radio" }, { yes: false, have: "metal" }] as const) {
-  test(`tapping: Day 4 through card, morning ${branch.yes ? "yes" : "no"}, show Kai ${branch.have}`, async ({ page }) => {
+  test(`tapping: Finale Discover through card, morning ${branch.yes ? "yes" : "no"}, show Kai ${branch.have}`, async ({ page }) => {
     const errors = await precondition("game boot", () => boot(page));
     await morning(page, branch.yes);
     await at(page, "caveMouth");
@@ -150,7 +153,8 @@ for (const branch of [{ yes: true, have: "radio" }, { yes: false, have: "metal" 
     await page.getByTestId("btn-needs").click();
     await answer(page, "needMetal");
     await until(page, "outside metal hint answered", idle);
-    expect((await state(page)).beacons).toEqual(["caveMouth"]);
+    // The Finale comes after Chapter 2, so the cove's metal is reachable as well as the cave's.
+    expect((await state(page)).beacons.sort()).toEqual(["metal-4", "metal-5"]);
     await enter(page);
     const clock = (await state(page)).clock;
     const start = (await state(page)).time;
@@ -173,7 +177,7 @@ for (const branch of [{ yes: true, have: "radio" }, { yes: false, have: "metal" 
     }
     await until(page, "Kai describes tomorrow's plan", (s) => s.line?.en === "Tomorrow, let's go to the clifftop. We can make a signal fire there.");
     await page.keyboard.press("KeyE");
-    await until(page, "Kai's Day 4 evening promise", (s) => s.line?.en === "Tomorrow, let's call for help!");
+    await until(page, "Kai's Finale Discover evening promise", (s) => s.line?.en === "Tomorrow, let's call for help!");
     expect((await state(page)).quest.done).toContain("showKai");
     await page.keyboard.press("KeyE");
     await until(page, "Kai's shelter reminder", (s) => s.line?.en === "It's getting dark. Let's sleep in the tent!");
@@ -182,20 +186,20 @@ for (const branch of [{ yes: true, have: "radio" }, { yes: false, have: "metal" 
     await until(page, "show Kai completed and signal fire unlocked", (s, have) => s.kai.have === have && s.unlocked.includes("signalFire") && s.quest.done.includes("showKai") && s.mode === "explore", branch.have);
     expect((await state(page)).step).toBe("sleep");
     await hook(page, "setClock", 0.95);
-    await until(page, "Day 4 night with shelter beacon", (s) => s.isNight && s.beacons.includes("bE2eShelter") && s.mode === "explore");
+    await until(page, "Finale Discover night with shelter beacon", (s) => s.isNight && s.beacons.includes("bE2eShelter") && s.mode === "explore");
     await at(page, "bE2eShelter");
     await page.keyboard.press("KeyE");
     await answer(page, "sleep");
-    await until(page, "Day 4 card after sleep", (s) => s.screen === "dayEnd" && s.sleptDay === 4);
+    await until(page, "Finale Discover card after sleep", (s) => s.screen === "dayEnd" && s.quest.done.includes("sleep"));
     const s = await state(page);
     expect(s.quest.complete).toBe(true);
     expect(s.quest.done).toEqual(expect.arrayContaining(["torch", "cave", "metal", "radio", "showKai", "sleep"]));
     expect(s.dayNew).toEqual(expect.arrayContaining(["craftTorch", "goCave", "getMetal", branch.have === "radio" ? "haveRadio" : "haveMetal"]));
     await expect(page.getByTestId("said")).toContainText("NEW");
     await expect(page.getByTestId("said")).toContainText("Open the box.");
-    await expect(page.getByTestId("next-day")).toContainText("Day 5");
+    await expect(page.getByTestId("next-day")).toContainText("Finale: Escape");
     await page.getByTestId("next-day").click();
-    await until(page, "Day 5 starts safely", (st) => st.day === 5 && st.screen === "game" && st.mode === "explore" && st.dayTitle === null);
+    await until(page, "Finale Escape starts safely", (st, day) => st.day === day && st.screen === "game" && st.mode === "explore" && st.dayTitle === null, FINALE_ESCAPE_DAY);
     expect((await state(page)).freePlay).toBe(false);
     expect(errors).toEqual([]);
   });
@@ -212,8 +216,8 @@ test("save inside cave resumes at mouth with cave facts, metal and radio", async
   await page.getByTestId("btn-settings").click();
   await page.getByTestId("settings-title").click();
   const outside = (await hook<{ caveOutside: { x: number; z: number } }>(page, "world")).caveOutside;
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("si.save.v5") ?? "null") as { player: { x: number; z: number }; enteredCave: boolean; caveBoxOpened: boolean } | null);
-  if (!saved) throw new Error("HARNESS_PRECONDITION_FAILED: v4 cave save exists");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("si.save.v6") ?? "null") as { player: { x: number; z: number }; enteredCave: boolean; caveBoxOpened: boolean } | null);
+  if (!saved) throw new Error("HARNESS_PRECONDITION_FAILED: v6 cave save missing");
   expect(saved.player.x).toBe(outside.x);
   expect(saved.player.z).toBe(outside.z);
   await page.reload();
@@ -233,14 +237,16 @@ test("save inside cave resumes at mouth with cave facts, metal and radio", async
   expect((await state(page)).prompt).toBeNull();
 });
 
-test("v2 free-play save migrates to Day 4 morning with prior inventory", async ({ page }) => {
+test("v2 free-play save migrates to the cove morning and an inherited torch cannot open the cave", async ({ page }) => {
   await precondition("game boot", () => boot(page));
-  await morning(page, true);
+  await hook(page, "setMic", false);
+  await hook(page, "startDay", 4);
+  await until(page, "Day 4 cove morning complete", (s) => s.day === 4 && s.mode === "explore" && s.chapterTwo.coveOpen);
   await page.getByTestId("btn-settings").click();
   await page.getByTestId("settings-title").click();
   await precondition("create valid legacy free-play fixture", () => page.evaluate(() => {
-    const saved = localStorage.getItem("si.save.v5");
-    if (!saved) throw new Error("v5 source save missing");
+    const saved = localStorage.getItem("si.save.v6");
+    if (!saved) throw new Error("v6 source save missing");
     const old = JSON.parse(saved);
     // Back to the v3 fields first (Chapter 2 facts did not exist), then to v2.
     for (const field of ["radioTried", "reachedUpper", "stairsOpen", "bucketFilled", "tankFilled", "water", "boiled", "boiledDay", "coveOpen", "groveOpen", "reachedCove", "coveBoxOpened", "asked", "chestTaken", "barrelTaken", "carry", "fishDried", "rainCaught", "rainDone"]) delete old[field];
@@ -249,9 +255,10 @@ test("v2 free-play save migrates to Day 4 morning with prior inventory", async (
     old.sleptDay = 5;
     old.t = 0.8;
     old.kai = { need: "wood", canFire: true, canAxe: true, want: "water" };
-    old.unlocked = old.unlocked.filter((id: string) => id !== "torch");
+    old.bag.torch = 1;
+    old.unlocked.push("torch", "signalFire");
     for (const field of ["enteredCave", "caveBoxOpened", "cliffOpen", "reachedClifftop", "signalLit", "rescued", "kaiStage"]) delete old[field];
-    localStorage.removeItem("si.save.v5");
+    localStorage.removeItem("si.save.v6");
     localStorage.setItem("si.save.v2", JSON.stringify(old));
   }));
   await page.reload();
@@ -261,14 +268,25 @@ test("v2 free-play save migrates to Day 4 morning with prior inventory", async (
   await expect(page.getByTestId("mic-startup-overlay")).toBeVisible();
   await page.getByTestId("teacher-options").click();
   await page.getByTestId("teacher-tap").click();
-  await until(page, "legacy save Day 4 morning question", (s) => s.day === 4 && s.prompt?.question === "Can you make a torch?");
+  await until(page, "legacy save begins at the Day 4 cove morning", (s) => s.day === 4 && s.mode === "explore" && s.chapterTwo.coveOpen && s.step === "cove");
   const s = await state(page);
   expect(s.freePlay).toBe(false);
   expect(s.bridgeBuilt).toBe(true);
-  expect(s.bag).toEqual(expect.objectContaining({ axe: 1, container: 1, rod: 1, wood: 1 }));
+  expect(s.bag).toEqual(expect.objectContaining({ axe: 1, container: 1, rod: 1, torch: 1 }));
   expect(s.enteredCave).toBe(false);
   expect(s.caveBoxOpened).toBe(false);
-  await answer(page, "yesICan");
-  await until(page, "legacy morning finished", idle);
-  expect((await state(page)).step).toBe("torch");
+  expect(s.cliffOpen).toBe(false);
+  await page.keyboard.press("KeyC");
+  await until(page, "craft menu open", (st) => st.craftOpen);
+  await expect(page.getByTestId("recipe-torch")).toHaveCount(0);
+  await expect(page.getByTestId("recipe-signalFire")).toHaveCount(0);
+  await page.getByTestId("craft-close").click();
+  await at(page, "caveMouth");
+  await fast(page, false);
+  await page.keyboard.press("KeyE");
+  await until(page, "the cave refuses entry", (st) => st.line?.en === "It's too dark.");
+  const refused = await state(page);
+  expect(refused.inCave).toBe(false);
+  expect(refused.enteredCave).toBe(false);
+  expect(refused.prompt).toBeNull();
 });

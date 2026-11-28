@@ -1,6 +1,6 @@
 import { useGame } from "../game/store";
 import { ITEMS, type ItemId } from "../game/types";
-import { RECIPES, RECIPE_ORDER, checkCraft } from "../game/logic/crafting";
+import { RECIPES, RECIPE_ORDER, checkCraft, recipeAvailableOn } from "../game/logic/crafting";
 import { count } from "../game/logic/inventory";
 import { recipeNeeds } from "../game/logic/pace";
 import { cancelPlacing, closeCraft, confirmPlacing, makeItem, rotatePlacing } from "../game/flow/actions";
@@ -25,9 +25,11 @@ export function CraftPanel() {
   const bag = useGame((s) => s.bag);
   const unlocked = useGame((s) => s.unlocked);
   const classroom = useGame((s) => s.settings.classroom);
+  const day = useGame((s) => s.quest.day);
   if (!open) return null;
-  const shown = RECIPE_ORDER.filter((id) => unlocked.includes(id));
-  const locked = RECIPE_ORDER.length - shown.length;
+  const possible = RECIPE_ORDER.filter((id) => recipeAvailableOn(id, day));
+  const shown = possible.filter((id) => unlocked.includes(id));
+  const locked = possible.length - shown.length;
   return (
     <div className="panel craft-panel ui" data-testid="craft" role="dialog" aria-label="Make">
       <div className="craft-head">
@@ -43,7 +45,7 @@ export function CraftPanel() {
         {shown.map((id) => {
           const r = RECIPES[id];
           const needs = recipeNeeds(id, classroom);
-          const ok = checkCraft(bag, id, unlocked, classroom) === "ok";
+          const ok = checkCraft(bag, id, unlocked, classroom, day) === "ok";
           return (
             <div key={id} className={`recipe ${ok ? "ready" : ""}`} data-testid={`recipe-${id}`}>
               <div className="recipe-icon">

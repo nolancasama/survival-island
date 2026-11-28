@@ -277,7 +277,7 @@ describe("placement", () => {
 });
 
 describe("Chapter 2 world", () => {
-  const before: WorldGates = { pathCleared: true, bridgeBuilt: true, cliffOpen: true, coveOpen: false, groveOpen: false };
+  const before: WorldGates = { pathCleared: true, bridgeBuilt: true, cliffOpen: false, coveOpen: false, groveOpen: false };
   const open: WorldGates = { ...before, coveOpen: true, groveOpen: true };
   const walkable = (p: { x: number; z: number }, gates: WorldGates) => isWalkable(p.x, p.z, gates, PLAYER_R);
 

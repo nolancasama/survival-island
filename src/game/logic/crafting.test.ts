@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { RECIPES, RECIPE_ORDER, checkCraft, craft } from "./crafting";
+import { FINALE_CAVE_DAY, FINALE_ESCAPE_DAY } from "./quest";
 import { PHRASES } from "./english";
 import { count } from "./inventory";
 import { pace, recipeNeeds } from "./pace";
 
 describe("crafting", () => {
+  it("requires a Finale day even for previously unlocked Finale recipes", () => {
+    const bag = { wood: 4, leaves: 3, metal: 2 };
+    for (const id of ["torch", "signalFire"] as const) {
+      expect(checkCraft(bag, id, [id], false, 4)).toBe("locked");
+      expect(craft(bag, id, [id], false, 9)).toBeNull();
+      expect(checkCraft(bag, id, [id], false, FINALE_CAVE_DAY)).toBe("ok");
+      expect(craft(bag, id, [id], false, FINALE_ESCAPE_DAY)?.[id]).toBe(1);
+    }
+  });
+
   it("campfire needs three wood and two stones (the Phase 1 task)", () => {
     expect(RECIPES.campfire.needs).toEqual({ wood: 3, stone: 2 });
   });

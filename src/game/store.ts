@@ -148,7 +148,7 @@ export type HintKey =
   | "help"
   | "micBlocked"
   | "boil"
-  // Chapter 2 (Days 6–8).
+  // Chapter 2 (Days 4–6).
   | "cove"
   | "askKai"
   | "coveBox"
@@ -166,7 +166,7 @@ export type HintKey =
   | "catcherBuilt"
   | "catchRain"
   | "boilRain"
-  // Chapter 3 (Days 9–10).
+  // Chapter 3 (Days 7–8).
   | "upper"
   | "pipePlan"
   | "tangle"
@@ -187,33 +187,33 @@ export interface KaiMemory {
   canAxe?: boolean;
   /** "What do you want to do?" on Day 3: get water or catch a fish. */
   want?: "water" | "fish";
-  /** "Can you make a torch?" on Day 4. */
+  /** "Can you make a torch?" in Finale: Discover. */
   canTorch?: boolean;
-  /** "What do you have?" on Day 4: the radio or the metal. */
+  /** "What do you have?" in Finale: Discover: the radio or the metal. */
   have?: "radio" | "metal";
-  /** Day 5's morning talk completed before Kai began walking. */
+  /** The Escape morning talk completed before Kai began walking. */
   escapeMorning?: boolean;
-  /** Chapter 2: Day 6's morning talk finished (Kai set off for the cove). */
+  /** Chapter 2: Day 4's morning talk finished (Kai set off for the cove). */
   coveMorning?: boolean;
-  /** Chapter 2: "What did you find?" on Day 6. */
+  /** Chapter 2: "What did you find?" on Day 4. */
   found?: "rope" | "canvas" | "box";
-  /** Chapter 2: Day 7's morning talk finished. */
+  /** Chapter 2: Day 5's morning talk finished. */
   groveMorning?: boolean;
   /** Chapter 2: "Let's build a rack." was said and Kai gave the rack frame. */
   rackPlan?: boolean;
-  /** Chapter 2: Day 8's morning talk finished (the rain-catcher frame given). */
+  /** Chapter 2: Day 6's morning talk finished (the rain-catcher frame given). */
   rainMorning?: boolean;
-  /** Chapter 3: Day 9's morning talk finished (Kai set off for the waterfall). */
+  /** Chapter 3: Day 7's morning talk finished (Kai set off for the waterfall). */
   upperMorning?: boolean;
   /** Chapter 3: the answer to "What can you see?" on the shelf. */
   seen?: "waterfall" | "stream" | "rocks";
   /** Chapter 3: "Let's build a pipe." was said (Kai's bucket is on the table rock). */
   pipePlan?: boolean;
-  /** Chapter 3: Day 10's morning talk finished (Kai's tank stands at camp). */
+  /** Chapter 3: Day 8's morning talk finished (Kai's tank stands at camp). */
   tankMorning?: boolean;
 }
 
-/** Where Kai is in the story (he walks between these): Day 5's rockfall and clifftop, Day 6's cove, Day 9's shelf. */
+/** Where Kai is in the story (he walks between these): the Finale's rockfall and clifftop, Day 4's cove, Day 7's shelf. */
 export type KaiStage = "camp" | "rockfall" | "clifftop" | "cove" | "upper";
 
 /** What the player carries: the chest or the tank with Kai, or the barrel alone. */
@@ -271,7 +271,7 @@ export interface GameState {
   reachedClifftop: boolean;
   /** The signal fire is on the pad and burning. */
   signalLit: boolean;
-  /** Day 5's radio call has ended (it did not get through). */
+  /** The radio call has ended. Preserved for save compatibility. */
   radioTried: boolean;
   /** The helicopter rescue has happened (kept for the final chapter; never set by the story yet). */
   rescued: boolean;
@@ -294,9 +294,9 @@ export interface GameState {
   carry: CarryKind | null;
   fishDried: number;
   rainCaught: number;
-  /** Day 8's rain has stopped. */
+  /** Day 6's rain has stopped. */
   rainDone: boolean;
-  /** Chapter 3 world facts (saved). The player has been up on the Upper Stream on Day 9 or later. */
+  /** Chapter 3 world facts (saved). The player has been up on the Upper Stream on Day 7 or later. */
   reachedUpper: boolean;
   /** The fallen bamboo at the top of the rock stairs is cut (a world gate). */
   stairsOpen: boolean;

@@ -1,4 +1,4 @@
-// Visual check: plays all five days, the Chapter 2 Day 6 morning and a classroom pass into .tmp/shots.
+// Visual check: plays Chapter 1, the Chapter 2 morning, the developer Finale and a classroom pass.
 // Usage: node scripts/shots.mjs [baseUrl] [viewport WxH] [--touch] [--tap]
 //   --tap: play in mic-free mode (tap the sentences)
 import { chromium } from "@playwright/test";
@@ -413,6 +413,14 @@ const stage = async (name, predicate, arg = null, timeout = 20000) => {
     throw new Error(`HARNESS_PRECONDITION_FAILED: ${name}`, { cause: error });
   }
 };
+/** Wait for the fade and the follow/shot camera to catch up before a new capture. */
+const settleStoryCamera = async (seconds = 1.5) => {
+  const started = (await st()).time;
+  await stage("story fade and camera settled", ([t, delay]) => {
+    const s = window.__si.state();
+    return s.fade === 0 && s.time >= t + delay;
+  }, [started, seconds]);
+};
 const day3Target = async (id) => {
   await stage(`exploring before approaching ${id}`, () => window.__si.state().mode === "explore");
   await page.evaluate((target) => window.__si.goTo(target), id);
@@ -587,20 +595,46 @@ await day3Target(frame.id);
 await shot("day3-night");
 await page.keyboard.press("KeyE");
 await answer("I want to sleep", "sleep");
-await stage("Day 3 complete card", () => window.__si.state().day === 3 && window.__si.state().screen === "dayEnd", null, 30000);
-await page.waitForTimeout(1500);
-await shot("day3-end");
+await stage("Kai spots the shipwreck", () => window.__si.state().line?.en === "Look! Boxes from the ship!");
+await next();
+await stage("the cove camera shot", () => window.__si.state().line?.en === "They're in the next cove!");
+await settleStoryCamera();
+await shot("day3-cove-wreckage");
+await next();
+await stage("Chapter 1 card", () => window.__si.state().day === 3 && window.__si.state().screen === "dayEnd", null, 30000);
+await settleStoryCamera();
+await shot("day3-chapter1-card");
+await page.getByTestId("next-chapter").click();
 
-// Day 4: torch, cave, metal and the radio, then Kai's plan for tomorrow.
-await page.getByTestId("next-day").click();
-await stage("Day 4 story title", () => window.__si.state().dayTitle === 4 && !window.__si.state().freePlay);
-await shot("day4-title");
-await stage("Day 4 cave greeting", () => window.__si.state().line?.en === "Good morning! Look at the cave.");
+// Chapter 2 begins at low tide.
+await stage("Day 4 Chapter 2 morning", () => window.__si.state().day === 4 && window.__si.state().line?.en === "Good morning! Remember the boxes we saw? Let's make our camp better!");
+await shot("day4-chapter2-morning");
+await next();
+await stage("Day 4 big box line", () => window.__si.state().line?.en === "Our bags are full. We need a big box.");
+await next();
+await stage("Day 4 low tide look", () => window.__si.state().line?.en === "Look! The water is low. We can walk to the next cove!");
+await settleStoryCamera();
+await shot("day4-low-tide");
+await next();
+await stage("Day 4 meet in the cove", () => window.__si.state().line?.en === "Let's go! I'll meet you there.");
+await next();
+await stage("Day 4 Chapter 2 exploring", () => {
+  const s = window.__si.state();
+  return s.day === 4 && !s.freePlay && s.chapterTwo.coveOpen && s.step === "cove" && s.mode === "explore";
+});
+await settleStoryCamera();
+await shot("day4-cove-goal");
+
+// Finale: Discover starts independently of the main story.
+await page.evaluate(() => window.__si.startDay(-2));
+await stage("Finale: Discover title", () => window.__si.state().dayTitle === -2 && !window.__si.state().freePlay);
+await shot("finale-discover-title");
+await stage("Finale cave greeting", () => window.__si.state().line?.en === "Good morning! Look at the cave.");
 await next();
 await stage("dark cave lesson", () => window.__si.state().line?.en === "The cave is dark.");
 await next();
 await stage("torch question", () => window.__si.state().prompt?.question === "Can you make a torch?");
-await shot("day4-torch-question");
+await shot("finale-discover-torch-question");
 await answer("yes I can", "yesICan");
 await stage("Kai says show me", () => window.__si.state().line?.en === "Show me!");
 await next();
@@ -608,7 +642,7 @@ await stage("torch unlocked", () => window.__si.state().mode === "explore" && wi
 await day3Target("caveMouth");
 await page.keyboard.press("KeyE");
 await stage("dark cave refusal", () => window.__si.state().line?.en === "It's dark! I need a torch.");
-await shot("day4-dark-cave-refusal");
+await shot("finale-discover-dark-cave-refusal");
 await next();
 await stage("refusal returns to play", () => window.__si.state().mode === "explore");
 
@@ -624,7 +658,7 @@ const storyGather = async (kind, item, need, sentence, phrase) => {
     await page.keyboard.press("KeyE");
     if (!familiar) {
       await stage(`new ${kind} prompt`, (id) => window.__si.state().prompt?.choices.includes(id), phrase);
-      if (kind === "metal") await shot("day4-metal-prompt");
+      if (kind === "metal") await shot("finale-discover-metal-prompt");
       await answer(sentence, phrase);
     }
     await stage(`${item} inventory increased`, ([target, n]) => (window.__si.state().bag[target] ?? 0) > n, [item, before]);
@@ -636,88 +670,81 @@ await storyGather("tree", "wood", 1, "cut the tree", "cutTree");
 await storyGather("leaves", "leaves", 1, "get the leaves", "getLeaves");
 await page.keyboard.press("KeyC"); // the pulsing Make button is never "stable" to click
 await stage("torch craft menu", () => window.__si.state().craftOpen);
-await shot("day4-torch-recipe");
+await shot("finale-discover-torch-recipe");
 await page.getByTestId("make-torch").click();
 await answer("I want to make a torch", "craftTorch");
 await stage("torch crafted", () => window.__si.state().bag.torch === 1 && window.__si.state().mode === "explore");
 await day3Target("caveMouth");
 await page.keyboard.press("KeyE");
 await stage("go cave prompt", () => window.__si.state().prompt?.choices.includes("goCave"));
-await shot("day4-go-in-prompt");
+await shot("finale-discover-go-in-prompt");
 await answer("go in the cave", "goCave");
 await stage("inside cave after fade", () => window.__si.state().inCave && window.__si.state().enteredCave && window.__si.state().mode === "explore");
-await shot("day4-cave-entry");
+await shot("finale-discover-cave-entry");
 await storyGather("metal", "metal", 2, "get the metal", "getMetal");
-await shot("day4-metal");
+await shot("finale-discover-metal");
 await day3Target("caveBox");
 await page.keyboard.press("KeyE");
 await stage("old box command", () => window.__si.state().prompt?.choices.includes("openBox"));
-await shot("day4-box-prompt");
+await shot("finale-discover-box-prompt");
 await Promise.all([
   stage("old box lid opening", () => {
     const s = window.__si.state();
     return s.caveBoxOpened && s.worldAnimation.caveBoxOpenT0 >= 0;
-  }).then(() => shot("day4-box-opening")),
+  }).then(() => shot("finale-discover-box-opening")),
   answerForAnimation("open the box", "openBox")
 ]);
 await stage("radio discovery", () => window.__si.state().line?.en === "A radio! It's old, but it works!");
-await shot("day4-radio-line");
+await shot("finale-discover-radio-line");
 await next();
 await stage("radio exploration resumes", () => window.__si.state().mode === "explore" && window.__si.state().bag.radio === 1);
 const caveWorld = await page.evaluate(() => window.__si.world());
 await page.evaluate((exit) => window.__si.teleport(exit.x, exit.z), caveWorld.caveExit);
 await stage("cave exit fade completed", () => !window.__si.state().inCave && window.__si.state().mode === "explore");
-await shot("day4-leaving-cave");
+await shot("finale-discover-leaving-cave");
 await day3Target("kai");
-// The teleport from the cave mouth leaves the follow camera far behind; let it catch up.
-await page.waitForTimeout(1500);
+await settleStoryCamera();
 await page.keyboard.press("KeyE");
 await stage("Kai inventory question", () => window.__si.state().prompt?.question === "What do you have?");
-await shot("day4-what-do-you-have");
+await shot("finale-discover-what-do-you-have");
 await answer("I have a radio", "haveRadio");
 await stage("Kai radio reply", () => window.__si.state().line?.en === "A radio! We can call for help!");
 await next();
 await stage("Kai tomorrow plan", () => window.__si.state().line?.en.startsWith("Tomorrow, let's go to the clifftop."));
-await shot("day4-tomorrow-plan");
+await shot("finale-discover-tomorrow-plan");
 await next();
-await stage("Day 4 evening", () => window.__si.state().line?.en === "Tomorrow, let's call for help!");
-await shot("day4-evening-kai");
+await stage("Finale Discover evening", () => window.__si.state().line?.en === "Tomorrow, let's call for help!");
+await shot("finale-discover-evening-kai");
 await next();
-await stage("Day 4 shelter bedtime line", () => window.__si.state().line?.en === "It's getting dark. Let's sleep in the tent!");
+await stage("Finale Discover shelter bedtime line", () => window.__si.state().line?.en === "It's getting dark. Let's sleep in the tent!");
 await next();
-await stage("Day 4 ready for sleep", () => window.__si.state().mode === "explore" && window.__si.state().step === "sleep");
+await stage("Finale Discover ready for sleep", () => window.__si.state().mode === "explore" && window.__si.state().step === "sleep");
 await page.evaluate(() => window.__si.setClock(0.95));
-await stage("Day 4 night", () => window.__si.state().isNight);
-await day3Target(frame.id);
+await stage("Finale Discover night", () => window.__si.state().isNight);
+const finaleTent = (await st()).buildings.find((building) => building.type === "shelter" && building.built);
+if (!finaleTent) throw new Error("HARNESS_PRECONDITION_FAILED: a built Finale tent exists");
+await day3Target(finaleTent.id);
 await page.keyboard.press("KeyE");
 await answer("I want to sleep", "sleep");
-await stage("Day 4 complete card", () => window.__si.state().screen === "dayEnd" && window.__si.state().sleptDay === 4, null, 30000);
-await page.waitForTimeout(1500);
-await shot("day4-end");
+await stage("Finale Discover complete card", () => window.__si.state().screen === "dayEnd" && window.__si.state().sleptDay === -2, null, 30000);
+await settleStoryCamera();
+await shot("finale-discover-end");
 
-/** Wait for the fade and the follow/shot camera to catch up before a new capture. */
-const settleStoryCamera = async (seconds = 1.5) => {
-  const started = (await st()).time;
-  await stage("story fade and camera settled", ([t, delay]) => {
-    const s = window.__si.state();
-    return s.fade === 0 && s.time >= t + delay;
-  }, [started, seconds]);
-};
 const escapeTarget = async (id) => {
   await day3Target(id);
   await settleStoryCamera();
 };
 
-// Day 5: the morning promise, Kai's actual walk and asking for help together.
+// Finale: Escape follows Discover.
 await page.getByTestId("next-day").click();
-await stage("Day 5 Escape title", () => window.__si.state().dayTitle === 5);
+await stage("Finale: Escape title", () => window.__si.state().dayTitle === -1);
 await settleStoryCamera(1.1);
-await shot("day5-title");
-await stage("Day 5 morning promise", () => window.__si.state().line?.en === "Good morning! Let's call for help!");
+await shot("finale-escape-title");
+await stage("Finale Escape morning promise", () => window.__si.state().line?.en === "Good morning! Let's call for help!");
 await settleStoryCamera();
-await shot("day5-morning");
+await shot("finale-escape-morning");
 await next();
-await stage("Day 5 blocked path lesson", () => window.__si.state().line?.en === "Let's go to the clifftop. But rocks are on the path.");
+await stage("Finale Escape blocked path lesson", () => window.__si.state().line?.en === "Let's go to the clifftop. But rocks are on the path.");
 await next();
 await stage("Kai says meet you there", () => window.__si.state().line?.en === "I'll meet you there.");
 await next();
@@ -726,26 +753,26 @@ await stage("Kai starts walking to rockfall", () => {
   return s.mode === "explore" && !s.kaiRouteEmpty && s.kaiStage === "camp";
 });
 await settleStoryCamera();
-await shot("day5-kai-walking");
+await shot("finale-escape-kai-walking");
 await escapeTarget("rockfall");
 await stage("Kai still coming to rockfall", () => !window.__si.state().kaiRouteEmpty && window.__si.state().kaiStage === "camp");
 await page.keyboard.press("KeyE");
 await stage("Kai is coming toast", () => window.__si.state().toasts.includes("Kai is coming!"));
-await shot("day5-kai-is-coming");
+await shot("finale-escape-kai-is-coming");
 await stage("Kai arrived at rockfall", () => {
   const s = window.__si.state();
   return s.kaiStage === "rockfall" && s.kaiRouteEmpty;
 }, null, 45000);
 await page.keyboard.press("KeyE");
 await stage("Can you help me command", () => window.__si.state().prompt?.sentences[0] === "Can you help me?");
-await shot("day5-can-you-help-me");
+await shot("finale-escape-can-you-help-me");
 await answer("can you help me", "canHelp");
 await stage("Kai agrees to push", () => window.__si.state().line?.en === "Yes, I can! One, two, three!");
 await next();
 await stage("rocks begin rolling aside", () => window.__si.state().cliffOpen && window.__si.state().worldAnimation.cliffOpenT0 >= 0);
 const rocksT0 = (await st()).worldAnimation.cliffOpenT0;
 await stage("rocks visibly rolling", (t0) => window.__si.state().time >= t0 + 0.45, rocksT0);
-await shot("day5-rocks-rolling-aside");
+await shot("finale-escape-rocks-rolling-aside");
 await stage("Kai walks up opened path", () => window.__si.state().mode === "explore" && !window.__si.state().kaiRouteEmpty);
 
 // The summit is explored before crafting, so the pad's bag requirement is visible.
@@ -757,84 +784,63 @@ for (const point of escapeWorld.cliffPath.slice(1)) {
     return Math.hypot(at.x - p.x, at.z - p.z) < 0.5;
   }, point);
   await settleStoryCamera();
-  if (point === escapeWorld.cliffPath[3]) await shot("day5-climb");
+  if (point === escapeWorld.cliffPath[3]) await shot("finale-escape-climb");
 }
 await stage("clifftop arrival line", () => window.__si.state().reachedClifftop && window.__si.state().line?.en === "Wow! I can see the whole island!");
 await page.evaluate(() => window.__si.setCameraFollow(Math.PI, 0.42, 10));
 await settleStoryCamera();
-await shot("day5-clifftop-view");
+await shot("finale-escape-clifftop-view");
 await next();
 await stage("clifftop arrival finished", () => window.__si.state().mode === "explore");
 await page.evaluate(() => window.__si.setCameraFollow(0.35, 0.42, 8));
 await escapeTarget("signalPad");
 await page.keyboard.press("KeyE");
 await stage("pad refuses without signal fire", () => window.__si.state().line?.en === "We need a signal fire.");
-await shot("day5-pad-refusal");
+await shot("finale-escape-pad-refusal");
 await next();
 await stage("pad refusal finished", () => window.__si.state().mode === "explore");
 await storyGather("wood", "wood", 4, "get the wood", "getWood");
 await storyGather("leaves", "leaves", 3, "get the leaves", "getLeaves");
-await stage("Day 5 gather steps done", () => {
+await stage("Finale Escape gather steps done", () => {
   const done = window.__si.state().quest.done;
   return done.includes("wood") && done.includes("leaves");
 });
 await page.keyboard.press("KeyC"); // the pulsing Make button is never stable to click
 await stage("signal fire recipe open", () => window.__si.state().craftOpen);
-await shot("day5-signal-fire-recipe");
+await shot("finale-escape-signal-fire-recipe");
 await page.getByTestId("make-signalFire").click();
 await answer("I want to make a signal fire", "craftSignalFire");
 await stage("signal fire is a bag item", () => window.__si.state().bag.signalFire === 1 && window.__si.state().mode === "explore" && !window.__si.state().placing);
 await escapeTarget("signalPad");
 await page.keyboard.press("KeyE");
 await stage("climax Make a fire prompt", () => window.__si.state().prompt?.sentences[0] === "Make a fire.");
-await shot("day5-make-a-fire");
+await shot("finale-escape-make-a-fire");
 await answerForAnimation("make a fire", "makeFire");
 await stage("signal fire lit on pad", () => window.__si.state().signalLit && window.__si.state().worldAnimation.signalLitT0 >= 0);
 await settleStoryCamera(0.7);
-await shot("day5-signal-fire-smoke");
+await shot("finale-escape-signal-fire-smoke");
 await stage("Kai admires smoke", () => window.__si.state().line?.en === "Look at the smoke!");
 await next();
 await stage("radio asks what you need", () => window.__si.state().prompt?.question === "Hello? Hello? What do you need?");
-await shot("day5-radio-prompt");
+await shot("finale-escape-radio-prompt");
 await answer("I need help", "needHelp");
-// The radio fades: nobody can hear. Then the cove from the clifftop, and the Chapter 1 card.
-await stage("radio fades", () => window.__si.state().line?.en === "Help? … I can't … hear … you …");
-await shot("day5-radio-fades");
+await stage("radio confirms help", () => window.__si.state().line?.en === "Help is on the way!");
+await shot("finale-escape-radio-answer");
 await next();
-await stage("Kai: the radio is too weak", () => window.__si.state().line?.en === "Hello? Hello? … Oh no. The radio is too weak.");
-await next();
-await stage("Kai: a better radio", () => window.__si.state().line?.en === "We need a better radio. Then we can try again.");
-await next();
-await stage("the cove from the clifftop", () => window.__si.state().line?.en === "Look! What's that?");
-await settleStoryCamera();
-await shot("day5-cove-from-clifftop");
-await next();
-await stage("Kai sees the wreck's boxes", () => window.__si.state().line?.en === "Wood and boxes from a ship! In the next cove!");
-await next();
-await stage("Kai: make our camp better", () => window.__si.state().line?.en === "Let's make our camp better. Then we can try the radio again.");
-await next();
-await stage("Chapter 1 card", () => window.__si.state().screen === "dayEnd" && window.__si.state().radioTried);
-await settleStoryCamera();
-await shot("day5-chapter1-card");
-await page.getByTestId("next-chapter").click();
-// Chapter 2 begins: the Day 6 morning, low tide and the walk to the cove.
-await stage("Day 6 Chapter 2 morning", () => window.__si.state().day === 6 && window.__si.state().line?.en === "Good morning! Remember the boxes we saw? Let's make our camp better!");
-await shot("day6-chapter2-morning");
-await next();
-await stage("Day 6 big box line", () => window.__si.state().line?.en === "Our bags are full. We need a big box.");
-await next();
-await stage("Day 6 low tide look", () => window.__si.state().line?.en === "Look! The water is low. We can walk to the next cove!");
-await settleStoryCamera();
-await shot("day6-low-tide");
-await next();
-await stage("Day 6 meet in the cove", () => window.__si.state().line?.en === "Let's go! I'll meet you there.");
-await next();
-await stage("Day 6 Chapter 2 exploring", () => {
-  const s = window.__si.state();
-  return s.day === 6 && !s.freePlay && s.chapterTwo.coveOpen && s.step === "cove" && s.worldAnimation.rescueT0 === -1 && s.mode === "explore";
+await stage("helicopter mid-flight", () => {
+  const { phase, elapsed, duration } = window.__si.state().rescue;
+  return phase === "flight" && elapsed >= 5 && elapsed < duration - 1;
 });
-await settleStoryCamera();
-await shot("day6-cove-goal");
+await shot("finale-escape-helicopter-flight");
+await stage("the helicopter lands", () => window.__si.state().rescue.phase === "landed");
+await shot("finale-escape-helicopter-landed");
+await stage("Kai celebrates the rescue", () => window.__si.state().line?.en === "We did it! We're going home!");
+await next();
+const keepExploring = page.getByTestId("keep-exploring");
+await keepExploring.waitFor();
+await shot("finale-escape-rescued-card");
+await keepExploring.click();
+await stage("free play after the rescue", () => window.__si.state().day === 9 && window.__si.state().mode === "explore");
 
 // A separate Day 1 pass shows the teacher setting and the active smaller counts.
 await page.getByTestId("btn-settings").click();

@@ -1,14 +1,17 @@
 import { getGame, setGame, freshGameData, toast, type HintKey } from "../store";
 import { rt, resetRuntime } from "../runtime";
-import { evaluate, newlyDone, currentStep, dayDef, readyToSleep, isStoryDay, type Facts } from "../logic/quest";
+import {
+  CHAPTER_TWO_FIRST_DAY, GROVE_DAY, RAIN_DAY, CHAPTER_THREE_FIRST_DAY, TANK_DAY, FINALE_CAVE_DAY, RADIO_DAY,
+  evaluate, newlyDone, currentStep, dayDef, readyToSleep, isFinaleDay, isStoryDay, sleptOn, type Facts
+} from "../logic/quest";
 import { tickStats, afterFaint, RUN_AGAIN_AT, type Stats } from "../logic/stats";
-import { advanceClock, storyFloor, lightAt, isNight, faintPenalty, CAP, dayStartT } from "../logic/clock";
-import { SAVE_KEY, V4_SAVE_KEY, V3_SAVE_KEY, V2_SAVE_KEY, V1_SAVE_KEY, SAVE_VERSION, loadSaveText, serialize, type SaveData } from "../logic/save";
+import { advanceClock, storyFloor, lightAt, isNight, faintPenalty, CAP } from "../logic/clock";
+import { SAVE_KEY, V5_SAVE_KEY, V4_SAVE_KEY, V3_SAVE_KEY, V2_SAVE_KEY, V1_SAVE_KEY, SAVE_VERSION, loadSaveText, serialize, type SaveData } from "../logic/save";
 import { sanitizeNetwork } from "../logic/waterworks";
 import { INTAKE_IDS } from "../world/pipeWorld";
 import { BASE_STACK, STORAGE_STACK, setStackLimit } from "../logic/inventory";
 import {
-  CHAPTER_ONE_PHRASES, CHAPTER_TWO_CAMP, dropCarried, nearCamp, restoreChapterTwo, showChapterTwoTarget, storageAtCamp, tickChapterTwo, weatherFrame
+  dropCarried, nearCamp, restoreChapterTwo, showChapterTwoTarget, storageAtCamp, tickChapterTwo, weatherFrame
 } from "./chapter2";
 import { catcherBuilt, rackFrameComplete, rackStable } from "../logic/structures";
 import { frameFlyover, pipeAtCamp, restoreChapterThree, showChapterThreeTarget, tickChapterThree } from "./chapter3";
@@ -22,7 +25,7 @@ import { buildingObstacles } from "../world/placement";
 import { count } from "../logic/inventory";
 import { ask, fastMode, say } from "./ask";
 import { currentGates, targetReachable } from "./places";
-import { celebrate, eveningCue, nextDay, placeKaiAtCamp, resumeDayFourMorning, resumeDayFiveMorning, resumeMorning, sleepPlace } from "./days";
+import { celebrate, eveningCue, nextDay, placeKaiAtCamp, resumeMorning, sleepPlace } from "./days";
 import { checkCaveExit } from "./cave";
 import { checkEscapeArrivals, radioCall, restoreEscapeKai } from "./escape";
 import { audio } from "../../audio/audio";
@@ -35,8 +38,18 @@ export const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r
 
 // ------------------------------------------------------------------ save
 
+function developerStoryEnabled(): boolean {
+  if (typeof location === "undefined") return false;
+  const params = new URLSearchParams(location.search);
+  return params.get("debug") === "1" || params.get("e2e") === "1";
+}
+
 function loadStored(): SaveData | null {
-  return loadSaveText(localStorage.getItem(SAVE_KEY), localStorage.getItem(V4_SAVE_KEY), localStorage.getItem(V3_SAVE_KEY), localStorage.getItem(V2_SAVE_KEY), localStorage.getItem(V1_SAVE_KEY));
+  const data = loadSaveText(
+    localStorage.getItem(SAVE_KEY), localStorage.getItem(V5_SAVE_KEY), localStorage.getItem(V4_SAVE_KEY),
+    localStorage.getItem(V3_SAVE_KEY), localStorage.getItem(V2_SAVE_KEY), localStorage.getItem(V1_SAVE_KEY)
+  );
+  return data && isFinaleDay(data.quest.day) && !developerStoryEnabled() ? null : data;
 }
 
 export function hasSaved(): boolean {
@@ -117,6 +130,7 @@ export function save() {
 export function clearSave() {
   try {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(V5_SAVE_KEY);
   } catch {
     /* ignore */
   }
@@ -274,113 +288,46 @@ export async function continueGame() {
   for (const b of data.buildings) if (b.lit) rt.fireT0.set(b.id, -10);
   if (data.metKai && !data.unlocked.includes("campfire")) setGame({ unlocked: ["campfire", ...data.unlocked] });
   // The evening cue has already played for a day that is waiting for sleep.
-  if (readyToSleep(data.quest)) rt.eveningDay = data.quest.day;
-  if (data.quest.day > 1 || readyToSleep(data.quest)) placeKaiAtCamp();
-  if (data.quest.day === 5 && (data.kai.escapeMorning || data.kaiStage !== "camp" || data.cliffOpen)) restoreEscapeKai();
+  const day = data.quest.day;
+  if (readyToSleep(data.quest)) rt.eveningDay = day;
+  if (day !== 1 || readyToSleep(data.quest)) placeKaiAtCamp();
+  if (day === RADIO_DAY && (data.kai.escapeMorning || data.kaiStage !== "camp" || data.cliffOpen)) restoreEscapeKai();
   restoreChapterTwo();
   restoreChapterThree();
   enterGame();
   refreshQuest();
   setGame({ mode: "busy" });
   await prepareMic();
-  // A day that ended with sleep (the card was showing) goes straight on to the next morning.
-  if (data.sleptDay >= data.quest.day || (data.quest.day === 5 && data.radioTried)) {
-    setGame({ mode: "busy" });
-    void nextDay();
+  if (day === RADIO_DAY && data.rescued) {
+    setGame({ screen: "dayEnd", hint: null });
     return;
   }
-  // Keep controls paused while an unfinished morning waits for microphone preparation.
-  const k = getGame().kai;
-  const chapterTwoMorning = (data.quest.day === 6 && !k.coveMorning) || (data.quest.day === 7 && !k.groveMorning) || (data.quest.day === 8 && !k.rainMorning)
-    || (data.quest.day === 9 && !k.upperMorning) || (data.quest.day === 10 && !k.tankMorning);
-  const needsMorning = (data.quest.day === 4 && (k.canTorch === undefined || !getGame().unlocked.includes("torch")))
-    || (data.quest.day === 5 && !data.kai.escapeMorning && data.kaiStage === "camp" && !data.cliffOpen)
-    || chapterTwoMorning;
-  if (needsMorning || (data.quest.day === 5 && data.signalLit && !data.radioTried)) setGame({ mode: "busy" });
-  if (needsMorning) {
-    if (chapterTwoMorning) await resumeMorning(data.quest.day);
-    else if (data.quest.day === 5) await resumeDayFiveMorning();
-    else await resumeDayFourMorning();
-  } else if (data.quest.day === 5 && data.signalLit && !data.radioTried) {
-    await radioCall();
-  } else {
-    setGame({ mode: "explore" });
+  if (sleptOn(day, data.sleptDay)) {
+    await nextDay();
+    return;
   }
+  const k = getGame().kai;
+  const needsMorning = (day === CHAPTER_TWO_FIRST_DAY && !k.coveMorning) || (day === GROVE_DAY && !k.groveMorning)
+    || (day === RAIN_DAY && !k.rainMorning) || (day === CHAPTER_THREE_FIRST_DAY && !k.upperMorning) || (day === TANK_DAY && !k.tankMorning)
+    || (day === FINALE_CAVE_DAY && (k.canTorch === undefined || !getGame().unlocked.includes("torch")))
+    || (day === RADIO_DAY && !k.escapeMorning && data.kaiStage === "camp" && !data.cliffOpen);
+  if (needsMorning) await resumeMorning(day);
+  else if (day === RADIO_DAY && data.signalLit) await radioCall();
+  else setGame({ mode: "explore" });
 }
 
-/**
- * Title: "Chapter 2" (a teacher start). Day 6 begins with Chapter 1 complete:
- * the camp stands, every Chapter 1 recipe and sentence is known, and the
- * tools are in the bag. Like Start, it replaces the saved game.
- */
+/** Title teacher starts at the first morning of each chapter. */
 export async function startChapterTwo() {
-  clearSave();
-  resetRuntime();
-  startAudio();
-  const crafts: CraftId[] = ["campfire", "axe", "shelter", "container", "rod", "torch", "signalFire"];
-  setGame({
-    ...freshGameData(),
-    quest: { day: 5, done: ["cliff", "wood", "leaves", "signalFire", "clifftop", "signal", "help"], complete: true },
-    bag: { axe: 1, rod: 1, container: 1, torch: 1, radio: 1, coconut: 2, grilledFish: 1, boiledWater: 1, wood: 2, stone: 1, leaves: 2, rope: 1 },
-    known: [...CHAPTER_ONE_PHRASES],
-    said: [...CHAPTER_ONE_PHRASES],
-    unlocked: crafts,
-    crafted: crafts,
-    buildings: CHAPTER_TWO_CAMP.map((b) => ({ ...b })),
-    crateOpened: true,
-    metKai: true,
-    ate: 3,
-    kai: { need: "water", canFire: true, canAxe: true, want: "water", canTorch: true, have: "radio", escapeMorning: true },
-    pathCleared: true,
-    bridgeBuilt: true,
-    gotWater: 1,
-    drank: 1,
-    caught: 1,
-    cooked: 1,
-    boiled: 1,
-    boiledDay: 3,
-    sleptDay: 4,
-    enteredCave: true,
-    caveBoxOpened: true,
-    cliffOpen: true,
-    reachedClifftop: true,
-    signalLit: true,
-    radioTried: true,
-    kaiStage: "camp",
-    t: dayStartT(6),
-    hint: null,
-    needsPulse: false,
-    craftPulse: false,
-    fade: 1,
-    mode: "busy"
-  });
-  for (const b of CHAPTER_TWO_CAMP) if (b.lit) rt.fireT0.set(b.id, -10);
-  rt.walked = 99;
-  rt.player.x = CHAPTER_TWO_CAMP[1].x + 1.2;
-  rt.player.z = CHAPTER_TWO_CAMP[1].z + 2.2;
-  enterGame();
-  placeKaiAtCamp();
-  refreshQuest();
-  await prepareMic();
-  // Chapter 1 is complete: the next morning is Day 6.
-  await nextDay();
+  await startAtDay(CHAPTER_TWO_FIRST_DAY);
 }
 
-/**
- * Title: "Chapter 3" (a teacher start). Day 9 begins with Chapters 1 and 2
- * complete: the camp has its storage box, drying rack, rain catcher and
- * barrel (the same set-up as the debug day picker). It replaces the saved game.
- */
 export async function startChapterThree() {
-  await startAtDay(9);
+  await startAtDay(CHAPTER_THREE_FIRST_DAY);
 }
 
-/**
- * Debug (title, only with ?debug=1): start at the morning of day n (2–9) as
- * if the earlier days were played (flow/dayStart.ts). Like Start, it
- * replaces the saved game and checks the microphone first.
- */
+/** Start the requested morning with the earlier days complete. */
 export async function startAtDay(n: number) {
+  if (isFinaleDay(n) && !developerStoryEnabled()) return;
   clearSave();
   resetRuntime();
   startAudio();
@@ -391,7 +338,7 @@ export async function startAtDay(n: number) {
   placeKaiAtCamp();
   refreshQuest();
   await prepareMic();
-  await nextDay();
+  await nextDay(n);
 }
 
 export function toTitle() {
@@ -476,9 +423,8 @@ export function showStepTarget(): boolean {
   const g = getGame();
   const step = currentStep(g.quest);
   if (!step) return false;
-  // Chapter 2 and 3 steps have their own targets (Days 6–10).
-  if (g.quest.day >= 9 && step.id !== "sleep") return showChapterThreeTarget();
-  if (g.quest.day >= 6 && step.id !== "sleep") return showChapterTwoTarget();
+  if (g.quest.day >= CHAPTER_THREE_FIRST_DAY && step.id !== "sleep") return showChapterThreeTarget();
+  if (g.quest.day >= CHAPTER_TWO_FIRST_DAY && step.id !== "sleep") return showChapterTwoTarget();
   if (step.id === "boil") {
     const fires = g.buildings.filter((b) => b.type === "campfire");
     if (count(g.bag, "water") === 0) return showStepTargetForWater();
@@ -662,7 +608,7 @@ export function refreshQuest() {
     }
   }
   const now = getGame();
-  const craftable = now.unlocked.some((id) => !now.crafted.includes(id) && checkCraft(now.bag, id, now.unlocked, now.settings.classroom) === "ok");
+  const craftable = now.unlocked.some((id) => !now.crafted.includes(id) && checkCraft(now.bag, id, now.unlocked, now.settings.classroom, now.quest.day) === "ok");
   if (craftable && !now.craftPulse) setGame({ craftPulse: true });
   updateHint();
   save();

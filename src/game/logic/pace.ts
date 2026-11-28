@@ -13,7 +13,7 @@ export interface Pace {
   readonly catcherCanvas: Readonly<Pick<Bag, "canvas" | "rope">>;
   /** Chapter 2: live seconds for a fish to dry on the rack. */
   readonly drySeconds: number;
-  /** Chapter 2: Day 8's rain keeps falling this long after the catcher first works. */
+  /** Chapter 2: Day 6's rain keeps falling this long after the catcher first works. */
   readonly rainStopSeconds: number;
 }
 

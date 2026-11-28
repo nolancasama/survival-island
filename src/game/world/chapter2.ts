@@ -18,7 +18,7 @@ export const DETAIL_DISTANCE = 60;
 
 /**
  * The tidal passage from the beach's east end through the headland. Flooded
- * in Chapter 1 (the sea covers it); walkable once `coveOpen` (low tide, Day 6).
+ * in Chapter 1 (the sea covers it); walkable once `coveOpen` (low tide, Day 4).
  */
 export const COVE_PASSAGE: ReadonlyArray<{ x: number; z: number }> = [
   { x: 33.2, z: 9.6 },
@@ -36,13 +36,13 @@ export const CAMP_SIGN = { id: "campSign", x: 56.4, z: 6.0 } as const;
 export const COVE_CRATE = { id: "coveCrate", x: 58.9, z: 2.4, rot: 0.45, half: 0.55 } as const;
 /** The heavy sea chest that becomes the storage box (carried with Kai). */
 export const SEA_CHEST = { id: "seaChest", x: 66.8, z: 10.2, rot: -0.3 } as const;
-/** The empty barrel for the rain catcher (carried alone, Day 8). */
+/** The empty barrel for the rain catcher (carried alone, Day 6). */
 export const COVE_BARREL = { id: "coveBarrel", x: 71.6, z: 7.8, rot: 0.2 } as const;
 /** A broken hull section lying on its side (an oriented box the player walks around). */
 export const COVE_HULL = { x: 70.2, z: 0.6, rot: 0.32, hw: 4.6, hd: 1.7 } as const;
 /** The snapped mast and its torn sail across the west of the cove. */
 export const COVE_MAST = { x: 60.6, z: -1.6, rot: -0.38, length: 8.5 } as const;
-/** Where Kai waits in the cove on Day 6. */
+/** Where Kai waits in the cove on Day 4. */
 export const KAI_COVE = { x: 61.6, z: 7.2 } as const;
 
 /** Kai's walk from camp to the cove (he ignores collisions on authored routes). */
@@ -92,7 +92,7 @@ export function inCovePassage(x: number, z: number, margin: number): boolean {
   return false;
 }
 
-/** The player has arrived in the cove proper (for the Day 6 step). */
+/** The player has arrived in the cove proper (for the Day 4 step). */
 export function reachedCoveAt(x: number, z: number): boolean {
   return x > 56.5 && inCove(x, z, 0, () => 99);
 }

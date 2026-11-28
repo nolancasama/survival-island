@@ -1,6 +1,7 @@
 import { getGame, type Focus } from "../store";
 import { rt } from "../runtime";
 import { count } from "../logic/inventory";
+import { CHAPTER_TWO_FIRST_DAY, GROVE_DAY, RAIN_DAY, worldDay } from "../logic/quest";
 import { INTERACT_RANGE } from "../world/island";
 import { COVE_BARREL, COVE_CRATE, GROVE_GATE, KAI_COVE, SEA_CHEST } from "../world/chapter2";
 import {
@@ -31,7 +32,7 @@ const SOCKET_NOUN: Record<Socket["kind"], string> = {
   leg: "a leg", bar: "a bar", brace: "a brace", shelf: "a shelf bar", post: "a post", canvas: "the canvas"
 };
 
-/** Kai stands in the cove (Day 6, before the chest goes home), close enough to answer. */
+/** Kai stands in the cove (Day 4, before the chest goes home), close enough to answer. */
 export function kaiInCove(): boolean {
   const g = getGame();
   return g.kaiStage === "cove" && !g.carry && Math.hypot(rt.kai.x - KAI_COVE.x, rt.kai.z - KAI_COVE.z) < 2.5;
@@ -40,7 +41,7 @@ export function kaiInCove(): boolean {
 /** "What is this?" is offered for a kind Kai has not named yet, while he is near in the cove. */
 export function canAsk(kind: AskKind, x: number, z: number): boolean {
   const g = getGame();
-  return g.quest.day === 6 && g.kaiStage === "cove" && !g.carry && !g.asked.includes(kind) && Math.hypot(rt.kai.x - x, rt.kai.z - z) < 16;
+  return g.quest.day === CHAPTER_TWO_FIRST_DAY && g.kaiStage === "cove" && !g.carry && !g.asked.includes(kind) && Math.hypot(rt.kai.x - x, rt.kai.z - z) < 16;
 }
 
 export function askKindOf(nodeKind: NodeKind): AskKind | null {
@@ -101,7 +102,7 @@ export function chapterTwoCandidates(): Candidate[] {
     }
     if (!g.barrelTaken) {
       const ask = canAsk("barrel", COVE_BARREL.x, COVE_BARREL.z);
-      const carry = g.quest.day >= 8;
+      const carry = worldDay(g.quest.day) >= RAIN_DAY;
       if (ask || carry) {
         out.push({
           focus: ask ? { id: COVE_BARREL.id, kind: "ask", verb: "Ask Kai about", noun: "this", icon: "question" } : { id: COVE_BARREL.id, kind: "carry", verb: "Carry", noun: "the barrel", icon: "barrel" },
@@ -110,8 +111,8 @@ export function chapterTwoCandidates(): Candidate[] {
       }
     }
   }
-  // The bamboo thicket: a story gate from Day 7 (before that it is only scenery).
-  if (!g.groveOpen && g.pathCleared && g.quest.day >= 7) {
+  // The bamboo thicket: a story gate from Day 5 (before that it is only scenery).
+  if (!g.groveOpen && g.pathCleared && worldDay(g.quest.day) >= GROVE_DAY) {
     out.push({ focus: { id: GROVE_GATE.id, kind: "groveGate", verb: "Cut", noun: "the bamboo", icon: "pole" }, x: GROVE_GATE.x, z: GROVE_GATE.z, reach: INTERACT_RANGE + 0.8 });
   }
   for (const b of g.buildings) {

@@ -1,6 +1,7 @@
 import { getGame, setGame } from "../store";
 import { rt } from "../runtime";
 import { count } from "../logic/inventory";
+import { isFinaleDay } from "../logic/quest";
 import { CAVE_ENTRY, CAVE_OUTSIDE, isAtCaveExit } from "../world/phase3";
 import { groundY } from "../world/island";
 import { ask, say } from "./ask";
@@ -35,8 +36,15 @@ async function crossCave(inside: boolean) {
 
 /** The torch is a bag requirement each visit; English gates the first entry. */
 export async function enterCave() {
-  if (getGame().inCave) return;
-  if (count(getGame().bag, "torch") === 0) {
+  const g = getGame();
+  if (g.inCave) return;
+  if (!isFinaleDay(g.quest.day)) {
+    setGame({ mode: "talk", focus: null });
+    await say("self", "It's too dark.", "くらすぎるよ。");
+    setGame({ mode: "explore" });
+    return;
+  }
+  if (count(g.bag, "torch") === 0) {
     setGame({ mode: "talk", focus: null });
     await say("self", "It's dark! I need a torch.", "くらい！ たいまつが ひつようだ。");
     setGame({ mode: "explore" });

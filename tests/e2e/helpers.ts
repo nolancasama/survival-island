@@ -56,6 +56,7 @@ export interface SiState {
   fishing: { spotId: string; phase: "cast" | "wait" | "bite" | "reel"; t0: number; x: number; z: number; yaw: number } | null;
   action: { kind: string; t0: number } | null;
   freePlay: boolean;
+  coveLook: boolean;
   inCave: boolean;
   enteredCave: boolean;
   caveBoxOpened: boolean;

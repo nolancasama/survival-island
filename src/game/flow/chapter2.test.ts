@@ -42,7 +42,7 @@ beforeEach(() => {
     screen: "game",
     mode: "explore",
     settingsOpen: false,
-    quest: { day: 6, done: ["cove", "askKai", "coveBox", "canvas"], complete: false },
+    quest: { day: 4, done: ["cove", "askKai", "coveBox", "canvas"], complete: false },
     pathCleared: true,
     bridgeBuilt: true,
     coveOpen: true,
@@ -133,7 +133,7 @@ describe("building the rack", () => {
     });
     const parts = ["leg1", "leg2", "leg3", "leg4", "barN", "barS", "barW", "barE", "braceN"];
     setGame({
-      quest: { day: 7, done: ["grove", "poles", "rackSite", "rackFrame"], complete: false },
+      quest: { day: 5, done: ["grove", "poles", "rackSite", "rackFrame"], complete: false },
       known: ["putHere"],
       bag: { pole: 1 },
       buildings: [TENT, { id: "r1", type: "rack", x: 4, z: 11, rot: 0, parts, fish: [] }]

@@ -3,7 +3,7 @@ import { rt, floatText } from "../runtime";
 import { ITEMS } from "../types";
 import type { PhraseId } from "../logic/english";
 import { addItem, count, removeAll } from "../logic/inventory";
-import { currentStep, PIPE_POLES } from "../logic/quest";
+import { currentStep, PIPE_POLES, CHAPTER_THREE_FIRST_DAY, TANK_DAY, worldDay } from "../logic/quest";
 import { spend } from "../logic/stats";
 import {
   DEFAULT_NOTCH, NOTCHES, WATER_SPEED, addPiece, diagnose, dirIndex, incoming, isIntake, nodeOf, outgoing, planPiece,
@@ -25,7 +25,7 @@ import { walkKaiRoute } from "../kaiRoute";
 import { audio } from "../../audio/audio";
 
 /**
- * Chapter 3 "Running Water" (Days 9–10; EXPANSION_PLAN.md Milestone 4). The
+ * Chapter 3 "Running Water" (Days 7–8; EXPANSION_PLAN.md Milestone 4). The
  * design is frozen in DESIGN_DECISIONS.md, "2026-11-28 — Narrative correction
  * and Chapter 3". The water itself is logic/waterworks.ts; this file is the
  * story, the building controls and the live water.
@@ -100,7 +100,7 @@ function arrivedInto(flow: Flow, id: string): boolean {
 
 // -------------------------------------------------------------- morning talks
 
-/** Day 9: the barrel depends on rain; the waterfall never stops. Kai sets off the long way. */
+/** Day 7: the barrel depends on rain; the waterfall never stops. Kai sets off the long way. */
 export async function upperMorning() {
   await say("kai", "Good morning! Our barrel is almost empty. Rain doesn't come every day.", "おはよう！ たるの みずが もう すこししか ない。 あめは まいにち ふらないね。");
   rt.camera.mode = "shot";
@@ -116,7 +116,7 @@ export async function upperMorning() {
   save();
 }
 
-/** Day 10: Kai has made a big tank at camp. */
+/** Day 8: Kai has made a big tank at camp. */
 export async function tankMorning() {
   let g = getGame();
   if (!g.buildings.some((b) => b.type === "tank")) {
@@ -145,10 +145,10 @@ export async function freePlayMorning() {
 
 // ------------------------------------------------------------ talking to Kai
 
-/** Kai's talk on Days 9–10: the plan on the shelf, the test, or a hint. */
+/** Kai's talk on Days 7–8: the plan on the shelf, the test, or a hint. */
 export async function talkChapterThree(day: number) {
   const g = getGame();
-  if (day === 9 && !g.kai.pipePlan && g.kaiStage === "upper") {
+  if (day === CHAPTER_THREE_FIRST_DAY && !g.kai.pipePlan && g.kaiStage === "upper") {
     if (Math.hypot(rt.kai.x - KAI_UPPER.x, rt.kai.z - KAI_UPPER.z) < 4) return planPipe();
     await say("kai", "Come to the waterfall! Go by the pond.", "たきに おいで！ いけの ほうから いこう。");
     showChapterThreeTarget();
@@ -159,10 +159,10 @@ export async function talkChapterThree(day: number) {
   await helpChapterThree(day);
 }
 
-/** The container the day is about (the bucket on Day 9, the tank on Day 10 and later). */
+/** The container the day is about (the bucket on Day 7, the tank on Day 8 and later). */
 function testTarget(): PlacedBuilding | null {
   const g = getGame();
-  const type = g.quest.day === 9 && !g.bucketFilled ? "bucket" : "tank";
+  const type = g.quest.day === CHAPTER_THREE_FIRST_DAY && !g.bucketFilled ? "bucket" : "tank";
   return g.buildings.find((b) => b.type === type) ?? null;
 }
 
@@ -234,7 +234,7 @@ export async function testPipe(targetId: string) {
 
 const numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-/** Repeatable hints on Days 9–10, matching the step targets. */
+/** Repeatable hints on Days 7–8, matching the step targets. */
 export async function helpChapterThree(day: number) {
   const g = getGame();
   const step = currentStep(g.quest)?.id;
@@ -262,7 +262,7 @@ export async function helpChapterThree(day: number) {
       await say("kai", "Get water from the tank. Then boil it at the fire.", "タンクから みずを とって、 火で わかそう。");
       return;
   }
-  if (day === 9 && g.kaiStage === "camp") await say("kai", "Water flows down a pipe! Tomorrow, a long pipe to our camp!", "みずは パイプを ながれるね！ あしたは キャンプまで ながい パイプ！");
+  if (day === CHAPTER_THREE_FIRST_DAY && g.kaiStage === "camp") await say("kai", "Water flows down a pipe! Tomorrow, a long pipe to our camp!", "みずは パイプを ながれるね！ あしたは キャンプまで ながい パイプ！");
   else await say("kai", "Look! Over there.", "みて！ あそこだよ。");
 }
 
@@ -712,7 +712,7 @@ let scene: Promise<void> | null = null;
 /** Live play only: arriving on the shelf, Kai's walks, water arriving and filling containers, the big moments. */
 export function tickChapterThree(dt: number) {
   const g = getGame();
-  if (!g.reachedUpper && g.quest.day >= 9 && onUpperStream(rt.player.x, rt.player.z)) {
+  if (!g.reachedUpper && worldDay(g.quest.day) >= CHAPTER_THREE_FIRST_DAY && onUpperStream(rt.player.x, rt.player.z)) {
     setGame({ reachedUpper: true });
     toast({ en: "The Upper Stream!", ja: "たきの うえの ながれ！", icon: "waterfall", tone: "good" });
     refreshQuest();
@@ -755,9 +755,9 @@ export function tickChapterThree(dt: number) {
     const now = getGame();
     const bucket = now.buildings.find((b) => b.type === "bucket");
     const tank = now.buildings.find((b) => b.type === "tank" && atCamp(b.x, b.z, now.buildings));
-    if (now.quest.day >= 9 && !now.bucketFilled && bucket && (bucket.water ?? 0) >= 1) scene = bucketWorks().finally(() => (scene = null));
-    else if (now.quest.day >= 10 && !now.tankFilled && tank && !rt.water.tankShown && arrivedInto(flow, tank.id)) scene = waterArrives(tank.id).finally(() => (scene = null));
-    else if (now.quest.day >= 10 && !now.tankFilled && tank && (tank.water ?? 0) >= CONTAINER_SPECS.tank.capacity - 0.01) scene = tankFull(tank.id).finally(() => (scene = null));
+    if (worldDay(now.quest.day) >= CHAPTER_THREE_FIRST_DAY && !now.bucketFilled && bucket && (bucket.water ?? 0) >= 1) scene = bucketWorks().finally(() => (scene = null));
+    else if (worldDay(now.quest.day) >= TANK_DAY && !now.tankFilled && tank && !rt.water.tankShown && arrivedInto(flow, tank.id)) scene = waterArrives(tank.id).finally(() => (scene = null));
+    else if (worldDay(now.quest.day) >= TANK_DAY && !now.tankFilled && tank && (tank.water ?? 0) >= CONTAINER_SPECS.tank.capacity - 0.01) scene = tankFull(tank.id).finally(() => (scene = null));
   }
 }
 
@@ -768,7 +768,7 @@ async function arrivalLine() {
   updateHint();
 }
 
-/** Day 9: the first water in Kai's bucket. */
+/** Day 7: the first water in Kai's bucket. */
 async function bucketWorks() {
   stopPipe();
   setGame({ mode: "talk", focus: null });
@@ -792,7 +792,7 @@ async function bucketWorks() {
 }
 
 /**
- * Day 10: the water reaches the tank. The camera follows the water down the
+ * Day 8: the water reaches the tank. The camera follows the water down the
  * whole pipe from the waterfall (it runs again, quicker), then holds on the tank.
  */
 async function waterArrives(tankId: string) {
@@ -834,7 +834,7 @@ async function waterArrives(tankId: string) {
   updateHint();
 }
 
-/** Day 10: the tank is full. */
+/** Day 8: the tank is full. */
 async function tankFull(tankId: string) {
   const tank = getGame().buildings.find((b) => b.id === tankId);
   if (!tank) return;

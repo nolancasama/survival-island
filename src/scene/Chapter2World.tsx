@@ -148,7 +148,7 @@ function Cove() {
     if (barrelMesh.current) barrelMesh.current.visible = !g.barrelTaken && g.carry !== "barrel";
     const w = tide.current;
     if (w) {
-      // Low tide (Day 6): the water drains off the passage over a few seconds.
+      // Low tide (Day 4): the water drains off the passage over a few seconds.
       const out = g.coveOpen ? (rt.coveOpenT0 < 0 ? 1 : smooth((rt.time - rt.coveOpenT0) / 3)) : 0;
       w.visible = out < 1;
       w.position.y = tideY - out * 0.6 + Math.sin(rt.time * 1.3) * 0.03;
@@ -194,7 +194,7 @@ function Grove() {
     const g = getGame();
     const s = standing.current;
     if (s) {
-      // Cut on Day 7: the culms tip over away from the player, then lie aside.
+      // Cut on Day 5: the culms tip over away from the player, then lie aside.
       const t = g.groveOpen ? (rt.groveOpenT0 < 0 ? 1 : clamp01((rt.time - rt.groveOpenT0) / 0.9)) : 0;
       s.visible = t < 1;
       s.rotation.z = -t * t * 1.45;

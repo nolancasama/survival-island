@@ -39,7 +39,7 @@ export const HELICOPTER_PAD = { x: 30, z: -75, y: 25 };
 export const RESCUE_SECONDS = 12;
 export const RESCUE_SHOT = { pos: { x: 43, y: 34, z: -56 }, target: { x: 26, y: 28, z: -77 } };
 /**
- * Day 5: what Kai points at from the clifftop: over the island's east end
+ * Day 3: Kai spots wreckage over the island's east end
  * into the next cove, where the wreck's crates, barrel and chest lie, with
  * more wreckage floating in toward it (scene/Chapter3World.tsx, DRIFT).
  */

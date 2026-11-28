@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rt } from "../game/runtime";
 import { getGame, useGame } from "../game/store";
+import { CHAPTER_TWO_FIRST_DAY, worldDay } from "../game/logic/quest";
 import { SEA_Y, groundY } from "../game/world/island";
 import { CLIMB_PATH, CONTAINER_SPECS, FORD, PLUNGE_POOL, SHELF, TANGLE, UPPER_POOL, isUpperWater, shelfWaterY } from "../game/world/chapter3";
 import { isContainer, pipeEnv } from "../game/world/pipeWorld";
@@ -124,7 +125,7 @@ function UpperStream() {
   );
 }
 
-// ------------------------------------------------------------- Day 5's wreckage
+// ------------------------------------------------------------- Chapter 1 wreckage
 
 /** Wreckage drifting off the east headland toward the next cove. In the cove from Chapter 2 on, so drawn only before then. */
 export const DRIFT = { x: 66, z: 27 } as const;
@@ -136,7 +137,7 @@ function DriftingWreckage() {
     const mesh = m.current;
     if (!mesh) return;
     const g = getGame();
-    mesh.visible = !g.coveOpen && g.quest.day <= 5 && g.screen !== "title";
+    mesh.visible = !g.coveOpen && worldDay(g.quest.day) < CHAPTER_TWO_FIRST_DAY && g.screen !== "title";
     if (!mesh.visible) return;
     mesh.position.set(DRIFT.x, SEA_Y + Math.sin(rt.time * 0.8) * 0.06, DRIFT.z);
     mesh.rotation.set(Math.sin(rt.time * 0.6) * 0.02, 0.3, Math.cos(rt.time * 0.5) * 0.02);

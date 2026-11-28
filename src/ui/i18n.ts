@@ -166,7 +166,7 @@ export function hints(classroom: boolean): Record<string, { keys: Bi; touch: Bi 
       keys: { en: "Take the water to a lit fire. Press E to boil it.", ja: "みずを もって もえている 火へ。E で わかそう" },
       touch: { en: "Take the water to a lit fire. Tap the hand to boil it.", ja: "みずを もって もえている 火へ。てを タップして わかそう" }
     },
-    // ---- Chapter 2 (Days 6–8)
+    // ---- Chapter 2 (Days 4–6)
     cove: {
       keys: { en: "The water is low! Walk east along the beach to the cove.", ja: "しおが ひいたよ！ すなはまを ひがしへ あるいて いりえへ" },
       touch: { en: "The water is low! Walk east along the beach to the cove.", ja: "しおが ひいたよ！ すなはまを ひがしへ あるいて いりえへ" }
@@ -235,7 +235,7 @@ export function hints(classroom: boolean): Record<string, { keys: Bi; touch: Bi 
       keys: { en: "Get water from the barrel, make a fire, and boil the water.", ja: "たるから みずを とって、火を つけて、みずを わかそう" },
       touch: { en: "Get water from the barrel, make a fire, and boil the water.", ja: "たるから みずを とって、火を つけて、みずを わかそう" }
     },
-    // Chapter 3 (Days 9–10).
+    // Chapter 3 (Days 7–8).
     upper: {
       keys: { en: "Go over the bridge to the pond. A path climbs to the waterfall.", ja: "はしを わたって いけへ。たきへ のぼる みちが あるよ" },
       touch: { en: "Go over the bridge to the pond. A path climbs to the waterfall.", ja: "はしを わたって いけへ。たきへ のぼる みちが あるよ" }

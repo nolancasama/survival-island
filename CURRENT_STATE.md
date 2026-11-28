@@ -1,11 +1,36 @@
 # Current State
 
-## Current Goal
+## Completed Gameplay (2026-11-29)
 
-**Chapter 3 "Running Water"** (Days 9–10, Expansion Plan Milestone 4) and the narrative correction (the rescue
-moved to the end of the story) are **live** since 2026-11-29 (PR #5, merge `88a55f6`), with the tick fix.
+- **Chapter 1, Survive (Days 1–3).** Learn to gather and craft, make camp,
+  cross the bridge, boil water and cook fish. At bedtime on Day 3, Kai spots
+  the shipwreck's boxes. The camera cuts to the cove and floating wreckage
+  before the Chapter 1 card leads into Day 4.
+- **Chapter 2, A Better Camp (Days 4–6).** Low tide opens the cove. Bring
+  the chest home, build a bamboo drying rack, and catch and boil rainwater.
+- **Chapter 3, Running Water (Days 7–8).** The path from the pond leads to
+  the Upper Stream. On Day 7, plan a pipe, test it with Kai's bucket and open
+  the shortcut down the stairs. On Day 8, run a pipe to camp, fill the tank
+  and boil its water. The gravity-fed network and containers keep working in
+  **free play from Day 9**.
+- The title starts Chapters 2 and 3 with the appropriate earlier progress.
+  Both support speaking, tapping and classroom pace.
+- **Saves v6.** Former Days 4–5 resume at Day 4 morning. Former Days 6 and
+  later move back two day numbers. Inventory, buildings, water networks and
+  progress facts carry forward. Previously cleared cliff paths remain open,
+  and Finale interactions are gated by their story days.
 
-## Release status (2026-11-29)
+## Preserved Developer Finale
+
+The `?debug=1` picker offers Days 1–9, **Finale: Discover** and
+**Finale: Escape**. Discover preserves the torch, cave, metal and radio, and
+sleeping advances to Escape. Escape preserves Kai's routes, the rockfall,
+the clifftop and the signal fire. The radio works and leads to the existing
+helicopter rescue and Rescued card.
+
+## Previous Release (2026-11-29)
+
+Chapter 3 originally shipped as Days 9–10 in PR #5 (merge `88a55f6`). Day numbers below refer to that release.
 
 1. Branch `feature/chapter3-running-water`, **PR #5** (https://github.com/nolancasama/survival-island/pull/5):
    feature `38f31a2`, merge of main's testing kit `f234fb1`, tick fix `32ee5e9` — all pushed.
@@ -19,30 +44,8 @@ moved to the end of the story) are **live** since 2026-11-29 (PR #5, merge `88a5
    dried ~15× too slowly at 60 fps (and a rained-out fire could stay lit). Fixed in `32ee5e9` (stored
    quarter-second steps); chapter2 + chapter3 specs 7/7 on GPU, typecheck and unit tests pass.
 
-**Done:** merged, deployed, live bundle checked (Upper Stream, `chapter-three`, "The tank is full").
+PR #5 was deployed and the live bundle was checked (Upper Stream, `chapter-three`, "The tank is full").
 PR CI is light (unit tests + build); run `npm run e2e` locally before merging.
-
-## What Changed (2026-11-28)
-
-- **The rescue moved to the end of the story.** Day 5 keeps the rockfall, signal fire and clifftop; the radio
-  answers once and fades ("I can't … hear … you"), a camera cut shows the wreck's boxes in the next cove (with
-  floating wreckage at its mouth in Chapter 1), and the **Chapter 1 card** follows (no sleep). Fact `radioTried`;
-  `rescued` and the whole helicopter sequence are kept for the final chapter (`rescue()` in `flow/escape.ts`,
-  played by the e2e hook `playRescue`).
-- **Chapters are lessons:** cards at the ends of Days 5, 8 and 10 (`chapterEndingOn`, button `next-chapter`);
-  title teacher starts for Chapter 2 and **Chapter 3** (`chapter-three`); debug picker Days 1–11.
-- **Chapter 3:** the Upper Stream shelf above the beach's west headland (high waterfall, pool, stream with a
-  ford, lower falls, table rock, two intakes), reached the long way from the pond; the rock stairs to the beach
-  open on Day 9 by cutting fallen bamboo (+4 poles). Day 9: "What can you see?", "Let's build a pipe.", Kai's
-  bucket test pipe (default post too high, one notch lower works, two too low). Day 10: 6 poles, a pipe down the
-  stairs to Kai's tank (or carry the tank with Kai), the camera follows the water, "The tank is full.", boil.
-  Free play from Day 11; the network keeps refilling the tank.
-- **Modular pipes:** `logic/waterworks.ts` (pure, unit-tested): five post notches, long/short pieces, 16 aiming
-  directions, snapping, deterministic flow (climbing pipes overflow, open ends pour, rims), Kai's diagnosis,
-  branches in the model only. `world/pipeWorld.ts` adapts it to the world; `ui/PipeBar.tsx` is the UI.
-- **Saves v5:** v4 rescued → `radioTried`; v4 free play (Day ≥ 9) → Day 9 morning; the network is saved.
-- Tests: 224 unit tests; e2e `chapter3.spec.ts` (3 tests), Day 5 rewritten plus a rescue-hook test, others
-  updated for v5. `scripts/shots-ch3.mjs` renders the region and budget views (GPU).
 
 ## Testing workflow (from main, 2026-11-28)
 
@@ -52,41 +55,42 @@ to run all of Tier 1. One worker by default.
 
 ## Important Decisions
 
-`DESIGN_DECISIONS.md` "2026-11-28 — Narrative correction and Chapter 3 (Milestone 4) design", including
-"Changes made while building"; the testing workflow entries follow it. `EXPANSION_PLAN.md` has the corrected
-story table.
+See `DESIGN_DECISIONS.md` for the 2026-11-29 story reorganization and the
+detailed Chapter 3 design from 2026-11-28. `EXPANSION_PLAN.md` has the current
+story table and proposed milestones.
 
 ## Relevant Files
 
 - `src/game/logic/waterworks.ts`, `src/game/world/chapter3.ts`, `src/game/world/pipeWorld.ts` (+ tests).
 - `src/game/flow/chapter3.ts`, `chapter3Focus.ts`, `escape.ts`; `src/scene/Chapter3World.tsx`,
   `src/scene/models/chapter3.ts`; `src/ui/PipeBar.tsx`, `src/ui/Screens.tsx`.
-- `tests/e2e/chapter3.spec.ts`, `tests/e2e/day5.spec.ts`; `scripts/shots-ch3.mjs`.
-
-## Codex / Delegated Work
-
-None. The user said "no router for now since no usage"; Claude built everything directly.
+- `src/game/flow/dayStart.ts`, `src/game/logic/quest.ts`, `src/game/logic/save.ts` and `src/game/logic/save.test.ts`.
+- `tests/e2e/day3.spec.ts` (Chapter 1 ending), `tests/e2e/day4.spec.ts` and
+  `tests/e2e/day5.spec.ts` (Finale), `tests/e2e/chapter2.spec.ts` and
+  `tests/e2e/chapter3.spec.ts`.
 
 ## Known Issues
 
 - Untested on real Chromebooks: speech of the ten new sentences, the pipe bar on touchpads/touch, frame rate
   on the shelf (Apple GPU: shelf with a full network 96 calls / 121k triangles, clifftop 118 / 180k, camp at
   night 106 / 175k), and whether Chapter 3 fits one lesson.
-- Day 10 difficulty is unknown: the beach rises toward camp, so a middle-notch line climbs; Kai's hints and
+- Day 8 difficulty is unknown: the beach rises toward camp, so a middle-notch line climbs; Kai's hints and
   carrying the tank are the intended ways out.
 - Kai's test runs only when you talk to him; only the last piece of a line can turn; no branching UI yet.
 - The follow camera can sit inside the shelf's west cliff when looking back west (scenery dithers away).
 
-## Next Steps
+## Future Milestones
 
-1. Classroom trials of Chapters 1–3 on Chromebooks; record findings.
-2. Fix what the trial shows; then a design pass for Milestone 5 (better housing).
+Classroom trials of Chapters 1–3 on Chromebooks are pending. Milestone 5
+starts with better housing. Milestones 6–11 expand the settlement, and
+Milestone 12 integrates the developer Finale into the final rescue.
 
 ## Repository State
 
-- `main` at the PR #5 merge; branch `feature/chapter3-running-water` merged.
+- The story reorganization is in the working tree. The earlier Chapter 3
+  release was deployed from PR #5.
 
 ## Checkpoint
 
 - Updated: 2026-11-29
-- Reason: Chapter 3 released.
+- Reason: Story reorganized into Days 1–8, with the preserved developer Finale.

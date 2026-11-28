@@ -46,7 +46,7 @@ const O = "#3b2a1c"; // outline
 const SW = 2.6;
 
 const P: Record<IconId, ReactElement> = {
-  // ---- Chapter 3 (Days 9–10)
+  // ---- Chapter 3 (Days 7–8)
   pipe: (
     <g stroke={O} strokeWidth={SW} strokeLinejoin="round" strokeLinecap="round">
       <path d="M4 14 L30 24 L30 31 L4 21 Z" fill="#b8c95a" />
@@ -80,7 +80,7 @@ const P: Record<IconId, ReactElement> = {
       <path d="M5 29 Q24 36 43 29" fill="none" stroke="#a67f40" strokeWidth={2.4} />
     </g>
   ),
-  // ---- Chapter 2 (Days 6–8)
+  // ---- Chapter 2 (Days 4–6)
   boiledWater: (
     <g stroke={O} strokeWidth={SW} strokeLinejoin="round">
       <path d="M14 6 q-3 4 0 8 q3 4 0 8 M24 4 q-3 4 0 8 q3 4 0 8 M34 6 q-3 4 0 8 q3 4 0 8" fill="none" stroke="#a9b8c4" strokeWidth={2} strokeLinecap="round" />

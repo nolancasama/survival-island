@@ -293,7 +293,7 @@ export function groveDecorGeometry(): THREE.BufferGeometry {
   return b.build();
 }
 
-/** The thicket closing the trail before Day 7: tightly packed culms, cut and fallen aside after. */
+/** The thicket closing the trail before Day 5: tightly packed culms, cut and fallen aside after. */
 export function thicketGeometry(): { standing: THREE.BufferGeometry; fallen: THREE.BufferGeometry } {
   const standing = new PartBuilder(0.3);
   const fallen = new PartBuilder(0.1);
