@@ -90,5 +90,6 @@ Desktop FPS is a GTX 1080 benchmark; Chromebook performance is unmeasured.
 same renderer rule and needs its own preview: `npx vite --port 5287`, then
 `node scripts/shots-ch3.mjs http://localhost:5287/`. Chapter 3 pure logic has unit
 tests (`src/game/logic/waterworks.test.ts`, `src/game/world/chapter3.test.ts`).
+Pull-request CI runs only unit tests and the build; run `npm run e2e` locally before merging.
 Never update snapshots/evidence to make tests pass. Stop after required checks
 pass. Leave no preview servers or browsers running.

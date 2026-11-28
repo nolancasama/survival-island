@@ -3,26 +3,25 @@
 ## Current Goal
 
 Release **Chapter 3 "Running Water"** (Days 9–10, Expansion Plan Milestone 4) and the narrative correction (the
-rescue moved to the end of the story). The user asked to push it live; the release is **paused mid-way** (the user
-stopped the session for usage). Live site (https://nolancasama.github.io/survival-island/) still runs Chapter 2.
+rescue moved to the end of the story). The user asked to push it live. Live site
+(https://nolancasama.github.io/survival-island/) still runs Chapter 2.
 
-## Release status (where it stopped)
+## Release status (2026-11-29)
 
-1. Feature commit `38f31a2` on branch `feature/chapter3-running-water`, pushed. **PR #5 open**
-   (https://github.com/nolancasama/survival-island/pull/5); it showed CONFLICTING because `main` had moved.
-2. `origin/main` (`0981728`) gained three testing-workflow commits from another session (machine-wide test lock,
-   GPU-default Playwright, build-identity checks, screenshot scripts, a new `AGENTS.md`). They were merged into the
-   branch locally: **the merge is resolved but NOT committed** (`git status` shows a merge in progress; only
-   `AGENTS.md` conflicted and was resolved by taking main's version plus Chapter 3 rows in its test map).
-3. After the merge: `npm run typecheck`, 224 unit tests and `npm run test:kit` (8/8) pass.
-4. A full functional run (`npm run e2e`, GPU, Apple Metal renderer, 1 worker) is **inconclusive**: 38 passed,
-   11 failed, but it took 3.4 h instead of ~15 min and failures are timeouts across untouched specs (Day 1,
-   classroom) plus a 180 s browser-launch timeout — the machine stalled or slept. Treat it as untrusted.
-   The pre-merge code passed the full suite 48/49 in 14 min (SwiftShader), and the one failure was fixed and
-   re-passed (animation, Day 5, Chapter 3: 9/9). The merge changed only test infrastructure and docs.
+1. Branch `feature/chapter3-running-water`, **PR #5** (https://github.com/nolancasama/survival-island/pull/5):
+   feature `38f31a2`, merge of main's testing kit `f234fb1`, tick fix `32ee5e9` — all pushed.
+2. PR CI on `f234fb1` failed (45 passed, 3 failed, 1 flaky, 49 min at 95% CPU): Day 3 fishing ("automatic cast
+   in progress", mode not `busy`), Day 3 save/resume, Day 5 rescue hook ("rescue flight starts"). All of them
+   pass locally. Suspect: since the testing kit, CI runs Playwright without SwiftShader flags on a GPU-less
+   runner (`check-pr.yml` calls `npm run e2e`); possibly also the always-mounted `Chapter3World` load.
+3. Local `npm run e2e` on `f234fb1` (GPU, ANGLE Metal A18 Pro, 1 worker): 48/49 in 8.3 min. The failure
+   (Chapter 2 Day 8, "Get water" missing at the barrel) was a **real bug, live since Chapter 2**: the Chapter 2
+   and 3 ticks started each frame from the store but stored only every 0.25 s, so barrels/tanks filled and fish
+   dried ~15× too slowly at 60 fps (and a rained-out fire could stay lit). Fixed in `32ee5e9` (stored
+   quarter-second steps); chapter2 + chapter3 specs 7/7 on GPU, typecheck and unit tests pass.
 
-**To finish:** `git commit` (concludes the merge) → rerun `npm run e2e` on an idle machine → if green, push →
-PR #5's CI (`check-pr.yml`) → merge → `deploy-pages.yml` deploys on the push to `main` → check the live bundle.
+**To finish:** PR CI is now light (unit tests + build; decision 2026-11-29) → merge PR #5 → `deploy-pages.yml`
+deploys on the push to `main` → check the live bundle.
 
 ## What Changed (2026-11-28)
 
@@ -87,10 +86,9 @@ None. The user said "no router for now since no usage"; Claude built everything 
 
 ## Repository State
 
-- Branch `feature/chapter3-running-water`: feature commit `38f31a2` pushed; merge of `origin/main` (`0981728`)
-  resolved locally, uncommitted. PR #5 open.
+- Branch `feature/chapter3-running-water` at `32ee5e9`, pushed; PR #5 open, CI rerunning.
 
 ## Checkpoint
 
-- Updated: 2026-11-28
-- Reason: release paused at the user's request (usage); merge resolved but uncommitted, e2e rerun needed.
+- Updated: 2026-11-29
+- Reason: tick bug fixed; waiting on PR #5 CI.

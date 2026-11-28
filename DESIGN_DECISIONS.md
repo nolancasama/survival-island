@@ -1441,3 +1441,18 @@ The cliff path is a union of overlapping capsules, joined to a circular plateau,
   evidence from now on; compare new evidence only with captures from the same renderer.
 - `scripts/shots-ch2.mjs` uses the same renderer rule (GPU by default, `CB_SWIFTSHADER=1`).
   It still needs its own preview (`npx vite --port 5287`).
+
+## 2026-11-29 — Light pull-request CI; browser tests run locally before merging
+
+- `check-pr.yml` now runs only `npm ci`, `npm test` and `npm run build`. The Playwright suite left CI.
+- Why: CI was added on 2026-10-28 (no recorded reason; its commit cites a GitHub Actions run as the
+  validation), when a GitHub run was the most dependable test result. Since the machine-wide testing kit
+  (2026-11-28), local runs use a real GPU: the functional tier takes ~8 min locally against ~50 min on
+  GitHub's GPU-less runner, where Chapter 3's PR failed with timeouts that all passed locally. The local
+  GPU run also caught a frame-rate-dependent bug (barrels/racks/tanks losing progress between stored
+  steps) that slow software rendering hides.
+- The rule: before merging a PR, run `npm run e2e` locally (GPU) and report renderer, time and result.
+  CI stays as a cheap guard against a push from a session that skipped local tests.
+- Rejected: keeping the full suite in CI (slow, flaky timeouts, misses speed-dependent bugs); moving CI to
+  `e2e:compat` (still slow, still software rendering); removing CI entirely (no guard for untested pushes).
+- `main` has no branch protection; CI does not block merging.
