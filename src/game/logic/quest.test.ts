@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CHAPTERS, FINALE_CAVE_DAY, FINALE_ESCAPE_DAY, START_QUEST, advanceDay, currentStep,
-  dayDef, evaluate, isStoryDay, newlyDone, readyToSleep, stepGoal, type Facts
+  dayDef, evaluate, isStoryDay, newlyDone, nextDayNumber, readyToSleep, stepGoal, type Facts
 } from "./quest";
 import { craft } from "./crafting";
 import type { Bag } from "../types";
@@ -89,18 +89,35 @@ describe("Finale quests", () => {
 });
 
 describe("numbered story", () => {
-  it("advances through the three chapters and into free play without reaching the Finale", () => {
+  it("advances through the three chapters, the Finale (Discover, Escape) and into free play", () => {
     expect(CHAPTERS.map(({ first, last }) => [first, last])).toEqual([[1, 3], [4, 6], [7, 8]]);
     for (let day = 1; day <= 110; day++) {
+      if (day === 8) continue;
       const next = advanceDay({ day, done: [], complete: true }, facts());
       expect(next.day).toBe(day + 1);
       expect(isStoryDay(next.day)).toBe(day < 8);
     }
+    expect(nextDayNumber(8)).toBe(FINALE_CAVE_DAY);
+    expect(nextDayNumber(FINALE_CAVE_DAY)).toBe(FINALE_ESCAPE_DAY);
+    expect(nextDayNumber(FINALE_ESCAPE_DAY)).toBe(9);
     expect(dayDef(4).steps.map((s) => s.id)).toContain("cove");
     expect(dayDef(6).steps.map((s) => s.id)).toContain("catchRain");
     expect(dayDef(7).steps.map((s) => s.id)).toEqual(["upper", "pipePlan", "tangle", "bucket", "sleep"]);
     expect(dayDef(8).steps.map((s) => s.id)).toEqual(["poles", "pipeCamp", "fillTank", "boilTank", "sleep"]);
     expect(dayDef(9).steps).toEqual([]);
+  });
+});
+
+describe("quest (Chapter 2 box facts)", () => {
+  it("resolves a delivered chest before an unopened crate, then finishes when the crate opens", () => {
+    const delivered = facts({ reachedCove: true, askedKai: true, storageAtCamp: true, bag: { canvas: 2 } });
+    let q = evaluate({ day: 4, done: [], complete: false }, delivered);
+    expect(q.done).toContain("carryBox");
+    expect(q.done).not.toContain("coveBox");
+    expect(currentStep(q)?.id).toBe("coveBox");
+    q = evaluate(q, { ...delivered, coveBoxOpened: true });
+    expect(currentStep(q)?.id).toBe("sleep");
+    expect(q.done.filter((id) => id === "carryBox")).toHaveLength(1);
   });
 });
 

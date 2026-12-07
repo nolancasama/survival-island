@@ -35,8 +35,9 @@ export async function fadeFromBlack() {
 }
 
 /** Call while controls are paused; the completed pose is the only visible change. */
-export async function changePose(lying: 0 | 1) {
+export async function changePose(lying: 0 | 1, underBlack?: () => void) {
   await fadeToBlack();
+  underBlack?.();
   rt.player.lying = rt.player.lyingTarget = lying;
   rt.player.vx = rt.player.vz = rt.player.speed = 0;
   rt.player.action = null;

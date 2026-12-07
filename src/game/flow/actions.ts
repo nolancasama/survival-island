@@ -391,7 +391,7 @@ async function cutFallenTree() {
   save();
 }
 
-/** A shelter frame is built with "Build a tent."; a finished shelter is where you sleep. */
+/** A shelter frame is built with "Make a tent."; a finished shelter is where you sleep. */
 async function useShelter(id: string) {
   const b = getGame().buildings.find((x) => x.id === id);
   if (!b || b.type !== "shelter") return;

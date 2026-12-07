@@ -258,6 +258,10 @@ export function bambooStalkGeometry(): THREE.BufferGeometry {
       leafSpray(b, x + lean * y, y, z + lean * 0.5 * y, 0.85 - k * 0.1, i + k * 1.7);
     }
   });
+  // A broad cream tie distinguishes cut-ready clumps from the unmarked ring.
+  // It joins the node's merged geometry, including its falling animation.
+  b.boxAt(0.75, 0.18, 0.13, [0.03, 1.15, 0.34], [0, 0, 0], "#f6dfac");
+  b.boxAt(0.14, 0.52, 0.09, [0.27, 0.93, 0.38], [0, 0, -0.16], "#efc77b");
   return b.build();
 }
 

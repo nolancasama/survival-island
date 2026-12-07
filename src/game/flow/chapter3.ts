@@ -3,7 +3,7 @@ import { rt, floatText } from "../runtime";
 import { ITEMS } from "../types";
 import type { PhraseId } from "../logic/english";
 import { addItem, count, removeAll } from "../logic/inventory";
-import { currentStep, PIPE_POLES, CHAPTER_THREE_FIRST_DAY, TANK_DAY, worldDay } from "../logic/quest";
+import { currentStep, PIPE_POLES, CHAPTER_THREE_FIRST_DAY, TANK_DAY, worldDay, FIRST_FREE_DAY } from "../logic/quest";
 import { spend } from "../logic/stats";
 import {
   DEFAULT_NOTCH, NOTCHES, WATER_SPEED, addPiece, diagnose, dirIndex, incoming, isIntake, nodeOf, outgoing, planPiece,
@@ -11,7 +11,7 @@ import {
 } from "../logic/waterworks";
 import { groundY, LEAN_TO } from "../world/island";
 import {
-  CONTAINER_SPECS, INTAKE_SPOTS, KAI_STAIRS_ROUTE, KAI_TANK_SPOT, KAI_UPPER, KAI_UPPER_ROUTE, STAIRS, TABLE_ROCK, TANGLE, TANGLE_POLES, TANGLE_SPOT,
+  CONTAINER_SPECS, DAY7_INTAKE, DAY7_NOTCH, INTAKE_SPOTS, KAI_STAIRS_ROUTE, KAI_TANK_SPOT, KAI_UPPER, KAI_UPPER_ROUTE, STAIRS, TABLE_ROCK, TANGLE, TANGLE_POLES, TANGLE_SPOT,
   UPPER_POOL, onUpperStream
 } from "../world/chapter3";
 import { STATIC_OBSTACLES } from "../world/collision";
@@ -138,7 +138,13 @@ export async function tankMorning() {
 
 /** Free play after Chapter 3. */
 export async function freePlayMorning() {
-  const tank = getGame().buildings.find((b) => b.type === "tank");
+  const g = getGame();
+  // First morning back after the rescue: say plainly that this is free play.
+  if (g.rescued && g.quest.day === FIRST_FREE_DAY) {
+    await say("kai", "We're back on our island! This is free play. Let's explore!", "しまに もどったね！ じゆうに あそぼう。 たんけんしよう！");
+    return;
+  }
+  const tank = g.buildings.find((b) => b.type === "tank");
   if (tank && (tank.water ?? 0) >= 1) await say("kai", "Good morning! Our tank has water. Boil it before you drink!", "おはよう！ タンクに みずが あるよ。 のむ まえに わかしてね！");
   else await say("kai", "Good morning! Let's explore the island!", "おはよう！ しまを たんけんしよう！");
 }
@@ -354,7 +360,8 @@ export function startLaying(from: string) {
   if (g.carry) return;
   const node = nodeOf(g.water, currentFlow().env, from);
   if (!node) return;
-  const notch = node.intake ? DEFAULT_NOTCH : node.notch;
+  // Day 7: the first post is already at the height that pours into the bucket, so aiming is the task.
+  const notch = node.intake ? (g.quest.day === CHAPTER_THREE_FIRST_DAY && from === DAY7_INTAKE ? DAY7_NOTCH : DEFAULT_NOTCH) : node.notch;
   rt.pipe.dir = dirIndex(Math.sin(rt.player.yaw), Math.cos(rt.player.yaw));
   rt.pipe.plan = null;
   setGame({ mode: "pipe", focus: null, pipe: { kind: "lay", from, len: "long", notch, problem: null, slope: "level", snap: null, underRim: false } });
@@ -553,8 +560,24 @@ function putPiece(plan: PiecePlan) {
   setGame({ water: added.net, ...(next ? { pipe: next } : { pipe: null, mode: "explore" }) });
   if (plan.snap?.kind === "container") floatText("Connected!", plan.x, plan.y + 0.6, plan.z);
   else if (plan.snap?.kind === "joint") floatText("Connected!", plan.x, plan.y + 0.6, plan.z);
+  else missedBucket(added.net);
   refreshQuest();
   save();
+}
+
+/** Day 7: an open end that does not reach the bucket says so at once, above the bucket. */
+function missedBucket(net: Network) {
+  const g = getGame();
+  if (g.quest.day !== CHAPTER_THREE_FIRST_DAY || g.bucketFilled) return;
+  const bucket = g.buildings.find((b) => b.type === "bucket");
+  if (!bucket) return;
+  const { env } = currentFlow();
+  const d = diagnose(net, env, solveFlow(net, env), bucket.id);
+  // Only an end that pours near the bucket but not into it ("far" is still on its way there).
+  if (d.problem !== "missed" && d.problem !== "tooShort") return;
+  audio.play("error");
+  floatText("Missed the bucket!", bucket.x, groundY(bucket.x, bucket.z) + 1.3, bucket.z);
+  toast({ en: "The water misses the bucket. Point the pipe at it!", ja: "みずが バケツに はいらない。 パイプを バケツに むけよう！", icon: "bucket", tone: "warn" });
 }
 
 /** Esc / Done: stop laying or changing. */
@@ -654,7 +677,9 @@ export async function useContainer(id: string) {
   const type: ContainerType = b.type;
   const options: PhraseId[] = [];
   if ((b.water ?? 0) >= 1 && count(getGame().bag, "container") > 0) options.push("getWater");
-  options.push("moveLeft", "moveRight");
+  // Kai's bucket is fixed on Day 7 (the guided test); moving returns on Day 8.
+  if (!(b.type === "bucket" && getGame().quest.day === CHAPTER_THREE_FIRST_DAY)) options.push("moveLeft", "moveRight");
+  if (!options.length) return;
   if (b.type === "tank") options.push("carryTank");
   const said = await ask({ kind: "choice", options, picture: type === "tank" ? "tank" : "bucket", cancellable: true });
   if (!said) return;

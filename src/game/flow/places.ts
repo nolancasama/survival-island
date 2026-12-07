@@ -64,7 +64,7 @@ export function worldPropObstacles(): Obstacles {
   const g = getGame();
   const rects: Obstacles["rects"] = [];
   const circles: Obstacles["circles"] = [];
-  if (!g.chestTaken && g.carry !== "chest") rects.push({ x: SEA_CHEST.x, z: SEA_CHEST.z, hw: 0.62, hd: 0.42, rot: SEA_CHEST.rot });
+  if (!g.chestTaken && !g.buildings.some((b) => b.type === "storage") && g.carry !== "chest") rects.push({ x: SEA_CHEST.x, z: SEA_CHEST.z, hw: 0.62, hd: 0.42, rot: SEA_CHEST.rot });
   if (!g.barrelTaken && g.carry !== "barrel") circles.push({ x: COVE_BARREL.x, z: COVE_BARREL.z, r: 0.42 });
   return { circles, rects };
 }

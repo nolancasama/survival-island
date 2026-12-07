@@ -63,9 +63,9 @@ test('normal-time bedtime keeps the sleeping overlay and wakes under black', asy
   const errors = await boot(page);
   await page.goto('/?e2e=1&seed=5');
   await hook(page, 'setMic', false);
-  // Day 9 is the first free-play day (after Chapter 3).
+  // Day 9 is the first free-play day (after the Finale's rescue).
   await hook(page, 'startDay', 9);
-  await waitFor(page, (s) => s.line?.en === "Good morning! Our tank has water. Boil it before you drink!");
+  await waitFor(page, (s) => s.line?.en === "We're back on our island! This is free play. Let's explore!");
   await page.keyboard.press('KeyE');
   await waitFor(page, (s) => s.mode === 'explore' && s.day === 9);
   await hook(page, 'setClock', 1);

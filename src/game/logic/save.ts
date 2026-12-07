@@ -2,7 +2,7 @@ import type { Bag, CraftId, ItemId } from "../types";
 import { ITEMS } from "../types";
 import type { PhraseId } from "./english";
 import { PHRASES } from "./english";
-import { CHAPTER_TWO_FIRST_DAY, FINALE_CAVE_DAY, isFinaleDay, type QuestState, type StepId } from "./quest";
+import { CHAPTER_TWO_FIRST_DAY, FINALE_CAVE_DAY, FIRST_FREE_DAY, LAST_STORY_DAY, isFinaleDay, type QuestState, type StepId } from "./quest";
 import type { Stats } from "./stats";
 import type { PlacedBuilding } from "../world/placement";
 import { RECIPES } from "./crafting";
@@ -375,14 +375,36 @@ export function parseSave(text: string | null): SaveData | null {
   }
 }
 
+/**
+ * Free play now follows the rescue. A Day 9+ save that was never rescued
+ * (made before the Finale joined the story) resumes at the Finale: Discover
+ * morning with its whole island. Nothing is granted, so rewards it already
+ * holds (torch, radio, metal) count toward the Finale steps once.
+ * Idempotent; the schema is unchanged, so the version stays 6.
+ */
+export function finaleForUnrescued(data: SaveData): SaveData {
+  if (data.quest.day < FIRST_FREE_DAY || data.rescued) return data;
+  const t = dayStartT(FINALE_CAVE_DAY);
+  return {
+    ...data,
+    quest: { day: FINALE_CAVE_DAY, done: [], complete: false },
+    t,
+    light: lightAt(t),
+    daySaid: [],
+    dayNew: [],
+    sleptDay: LAST_STORY_DAY,
+    kaiStage: "camp"
+  };
+}
+
 /** Load v6, then try each older key in descending version order. */
 export function loadSaveText(v6Text: string | null, v5Text?: string | null, v4Text?: string | null, v3Text?: string | null, v2Text?: string | null, v1Text?: string | null): SaveData | null {
   const current = parseSave(v6Text);
-  if (current) return current;
+  if (current) return finaleForUnrescued(current);
   for (const [text, migrate] of [[v5Text, migrateV5], [v4Text, migrateV4], [v3Text, migrateV3], [v2Text, migrateV2], [v1Text, migrateV1]] as const) {
     try {
       const migrated = migrate(JSON.parse(text ?? ""));
-      if (migrated) return migrated;
+      if (migrated) return finaleForUnrescued(migrated);
     } catch {
       /* try the next older key */
     }

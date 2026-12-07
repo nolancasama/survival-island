@@ -79,8 +79,8 @@ export function hints(classroom: boolean): Record<string, { keys: Bi; touch: Bi 
       touch: { en: "Tap the tent in your bag to put it down.", ja: "バッグの テントを タップして おこう" }
     },
     build: {
-      keys: { en: "Go to your tent and press E to build it.", ja: "テントの ちかくで E を おして たてよう" },
-      touch: { en: "Go to your tent and tap the hand to build it.", ja: "テントの ちかくで て を タップして たてよう" }
+      keys: { en: "Go to your tent and press E to make it.", ja: "テントの ちかくで E を おして たてよう" },
+      touch: { en: "Go to your tent and tap the hand to make it.", ja: "テントの ちかくで て を タップして たてよう" }
     },
     sleep: {
       keys: { en: "Sleep in your tent (or by the fire): press E there.", ja: "テント（か 火の そば）で E を おして ねよう" },
@@ -253,8 +253,8 @@ export function hints(classroom: boolean): Record<string, { keys: Bi; touch: Bi 
       touch: { en: "Tap the rock with the water. Walk to aim the pipe. Make it go down to the bucket.", ja: "みずが おちる いわを タップ。あるいて むきを きめて、バケツまで くだる パイプに しよう" }
     },
     pipeCamp: {
-      keys: { en: "Build a pipe from the waterfall down the stairs to camp. E at a post to change it.", ja: "たきから かいだんを おりて キャンプまで パイプを つくろう。はしらで E で かえられる" },
-      touch: { en: "Build a pipe from the waterfall down the stairs to camp. Tap a post to change it.", ja: "たきから かいだんを おりて キャンプまで パイプを つくろう。はしらを タップで かえられる" }
+      keys: { en: "Make a pipe from the waterfall down the stairs to camp. E at a post to change it.", ja: "たきから かいだんを おりて キャンプまで パイプを つくろう。はしらで E で かえられる" },
+      touch: { en: "Make a pipe from the waterfall down the stairs to camp. Tap a post to change it.", ja: "たきから かいだんを おりて キャンプまで パイプを つくろう。はしらを タップで かえられる" }
     },
     fillTank: {
       keys: { en: "The tank goes under the end of the pipe. Carry it with Kai, or bring the pipe to it.", ja: "タンクは パイプの はしの したに。カイと はこぶか、パイプを のばそう" },

@@ -142,7 +142,10 @@ export function kaiCampGeometry(lean: { x: number; z: number }, seat: { x: numbe
   // Sloping roof of big leaves down to the back.
   for (let i = 0; i < 6; i++) {
     const px = x - 1.25 + i * 0.5;
-    b.boxAt(0.55, 0.06, 2.0, [px, y + 0.95, z - 0.25], [0.95, 0, 0], i % 2 ? "#4fa046" : "#3f8f3f");
+    // Neighbouring leaves overlap by 5 cm; with coplanar top/bottom faces that
+    // overlap z-fought. Alternate leaves sit 2.5 cm higher (shingled), so the
+    // roof stays closed and no faces share a plane.
+    b.boxAt(0.55, 0.06, 2.0, [px, y + 0.95 + (i % 2) * 0.025, z - 0.25], [0.95, 0, 0], i % 2 ? "#4fa046" : "#3f8f3f");
   }
   // Bedroll under it.
   b.cylAt(0.18, 1.3, [x, y + 0.18, z + 0.2], [0, 0, Math.PI / 2], "#c8584a", 8);

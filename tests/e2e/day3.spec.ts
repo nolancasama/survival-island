@@ -155,7 +155,7 @@ async function resume(page: Page) {
   await until(page, "save restored into exploration", idle);
 }
 
-test("tapping: Day 3 ends with a look at the wreckage and the Chapter 1 card, then the cove opens on Day 4", async ({ page }) => {
+test("tapping: Day 3 sleeps into the Chapter 1 card; Day 4 discovers the boxes and opens the cove", async ({ page }) => {
   const errors = await precondition("game boot", () => boot(page));
   await morning(page);
   let s = await state(page);
@@ -192,12 +192,11 @@ test("tapping: Day 3 ends with a look at the wreckage and the Chapter 1 card, th
   });
   await page.keyboard.press("KeyE");
   await answer(page, "sleep");
-  await until(page, "Kai points out the shipwreck boxes", (st) => st.line?.by === "kai" && st.line.en === "Look! Boxes from the ship!");
-  await page.keyboard.press("KeyE");
-  await until(page, "camera cuts to the wreckage in the cove", (st) => st.coveLook && !st.chapterTwo.coveOpen && st.line?.en === "They're in the next cove!");
-  await page.keyboard.press("KeyE");
+  // Any old Day 3 discovery dialogue would block reaching the card here.
   await until(page, "Day 3 card after sleeping", (st) => st.screen === "dayEnd" && st.sleptDay === 3);
   s = await state(page);
+  expect(s.coveLook).toBe(false);
+  expect(s.chapterTwo.coveOpen).toBe(false);
   expect(s.quest.complete).toBe(true);
   expect(s.quest.done).toEqual(expect.arrayContaining(["bridge", "container", "water", "boil", "drink", "rod", "fish", "cook", "sleep"]));
   expect(s.counters).toEqual({ gotWater: 1, drank: 1, caught: 1, cooked: 1 });
@@ -210,7 +209,13 @@ test("tapping: Day 3 ends with a look at the wreckage and the Chapter 1 card, th
   await expect(page.getByTestId("to-title")).toHaveCount(0);
   await expect(page.getByTestId("said")).toContainText("I want to make a cup.");
   await page.getByTestId("next-chapter").click();
-  await until(page, "Day 4 remembers the boxes", (st) => st.day === 4 && st.line?.en === "Good morning! Remember the boxes we saw? Let's make our camp better!");
+  await until(page, "Day 4 discovers the boxes", (st) => st.day === 4 && st.line?.en === "Look! Boxes from the ship!");
+  await page.keyboard.press("KeyE");
+  await until(page, "Day 4 cove discovery shot", (st) => st.coveLook && !st.chapterTwo.coveOpen && st.line?.en === "They're in the next cove!");
+  await page.keyboard.press("KeyE");
+  await until(page, "Day 4 needs a big box", (st) => st.line?.en === "Our bags are full. We need a big box.");
+  await page.keyboard.press("KeyE");
+  await until(page, "Day 4 low tide explanation", (st) => st.chapterTwo.coveOpen && st.line?.en === "Look! The water is low. We can walk to the next cove!");
   await page.evaluate(() => {
     const url = new URL(location.href);
     url.searchParams.set("fast", "1");

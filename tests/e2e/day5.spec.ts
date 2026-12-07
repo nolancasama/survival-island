@@ -201,6 +201,27 @@ test("tapping: Finale Escape signal fire, working radio and helicopter rescue", 
   await signalFire(page);
   await lightPad(page);
   await radioRescues(page, "needHelp");
+
+  // Continue exploring: Day 9 free play on the same island, clearly post-story.
+  await expect(page.getByTestId("keep-exploring")).toContainText("Continue exploring");
+  await expect(page.getByTestId("free-play-note")).toContainText("The story is complete.");
+  const island = await state(page);
+  await page.getByTestId("keep-exploring").click();
+  await line(page, "We're back on our island! This is free play. Let's explore!");
+  await until(page, "Day 9 free play after the rescue", (s) => s.day === 9 && s.freePlay && s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt);
+  let s = await state(page);
+  expect(s).toMatchObject({ rescued: true, signalLit: true, cliffOpen: true, enteredCave: true });
+  expect(s.rescue.phase).not.toBe("flight");
+  expect(s.buildings.map((b) => b.id).sort()).toEqual(island.buildings.map((b) => b.id).sort());
+  expect(s.chapterThree.water.pipes.length).toBe(island.chapterThree.water.pipes.length);
+  expect(s.bag).toEqual(island.bag);
+  await expect(page.getByTestId("objective")).toContainText("Free play");
+
+  // Saved post-rescue free play resumes as free play, not the Finale.
+  await reloadContinue(page);
+  await until(page, "Day 9 free play resumed", (st) => st.day === 9 && st.rescued && st.screen === "game" && st.mode === "explore" && !st.prompt);
+  s = await state(page);
+  expect(s.buildings.map((b) => b.id).sort()).toEqual(island.buildings.map((b) => b.id).sort());
   expect(errors).toEqual([]);
 });
 

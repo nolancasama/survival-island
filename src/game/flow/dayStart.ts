@@ -60,6 +60,7 @@ export const CAMP_SHELTER = { id: "bE2eShelter", x: -3, z: 5 } as const;
 export function dayStartState(day: number): Partial<GameState> {
   const n = worldDay(day);
   const escape = day === FINALE_ESCAPE_DAY;
+  const postStory = day >= FIRST_FREE_DAY;
   const before = escape ? FINALE_CAVE_DAY : n - 1;
   const previous = DAYS.map((d) => d.day).filter((d) => (d > 0 && d < n) || (escape && d === FINALE_CAVE_DAY));
   const known = [...new Set<PhraseId>(previous.flatMap((d) => KNOWN_BY_DAY[d] ?? []))];
@@ -72,6 +73,11 @@ export function dayStartState(day: number): Partial<GameState> {
   if (escape) {
     Object.assign(bag, { torch: 1, radio: 1, metal: 2 });
     crafted.push("torch");
+  }
+  if (postStory) {
+    Object.assign(bag, { torch: 1, radio: 1 });
+    crafted.push("torch", "signalFire");
+    unlocked.push("torch", "signalFire");
   }
   if (n >= GROVE_DAY) {
     buildings.push({ id: "bE2eStorage", type: "storage", x: CAMP_FIRE.x + 2.6, z: CAMP_FIRE.z - 1.8, rot: 0 });
@@ -133,8 +139,10 @@ export function dayStartState(day: number): Partial<GameState> {
     pathCleared: n >= 3,
     bridgeBuilt: n >= 4,
     crateOpened: n >= 4,
-    enteredCave: escape,
-    caveBoxOpened: escape,
+    enteredCave: escape || postStory,
+    caveBoxOpened: escape || postStory,
+    // Day 9 onward is free play after the rescue, never an unrescued island.
+    ...(postStory && { cliffOpen: true, reachedClifftop: true, signalLit: true, rescued: true }),
     gotWater: n >= 4 ? 1 : 0,
     drank: n >= 4 ? 1 : 0,
     caught: n >= 4 ? 1 : 0,

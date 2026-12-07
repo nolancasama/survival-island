@@ -76,6 +76,10 @@ export const INTAKE_SPOTS: ReadonlyArray<{ id: string; x: number; z: number; lip
   { id: "i:upper", x: -53.2, z: -8.35, lip: 1.3, name: "upper" },
   { id: "i:lower", x: -44.4, z: -5.05, lip: 1.1, name: "lower" }
 ];
+/** Day 7's guided test uses only the intake beside Kai's bucket... */
+export const DAY7_INTAKE = "i:upper";
+/** ...and its first post starts at the notch that pours into the bucket on the table rock (one long piece). */
+export const DAY7_NOTCH = 1;
 /** Where the water comes from at each lip (a point in the stream). */
 export const INTAKE_SOURCES: Readonly<Record<string, P>> = {
   "i:upper": { x: -53.25, z: -7.35 },

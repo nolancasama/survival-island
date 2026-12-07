@@ -7,14 +7,14 @@ import { resolveCollisions, PLAYER_R, STATIC_OBSTACLES } from "../world/collisio
 import { buildingObstacles, type PlacedBuilding } from "../world/placement";
 import { KAI_HOME } from "../world/island";
 import { ask, fastMode, say } from "./ask";
-import { currentGates } from "./places";
+import { currentGates, worldPropObstacles } from "./places";
 import { facts, refreshQuest, save, setMood, showPlaces, syncStats, updateHint, wait } from "./session";
 import { dayThreeThanks, morningTalk } from "./kai";
 import { audio } from "../../audio/audio";
 import { changePose, fadeFromBlack, fadeToBlack } from "./transition";
 import { rainDawn } from "./chapter2";
 import { RAIN_DAY } from "../logic/weather";
-import { COVE_LOOK_SHOT } from "../world/phase3";
+import { tentBed, tentEntrance, tentSleep } from "./tentSleep";
 
 /**
  * The shape of a day: the evening (Day 1's celebration, or Kai's evening line
@@ -123,25 +123,62 @@ export async function trySleep(bed: PlacedBuilding) {
   await sleepTonight(bed);
 }
 
+/** Walk around the solid tent to its entrance before the hidden move inside. */
+async function walkToTent(bed: PlacedBuilding) {
+  const p = rt.player;
+  p.vx = p.vz = p.speed = 0;
+  p.action = null;
+  const startAngle = Math.atan2(p.x - bed.x, p.z - bed.z);
+  let turn = bed.rot - startAngle;
+  while (turn > Math.PI) turn -= Math.PI * 2;
+  while (turn < -Math.PI) turn += Math.PI * 2;
+  const points = [{ x: bed.x + Math.sin(startAngle) * 2.2, z: bed.z + Math.cos(startAngle) * 2.2 }];
+  const segments = Math.max(1, Math.ceil(Math.abs(turn) / (Math.PI / 8)));
+  for (let i = 1; i <= segments; i++) {
+    const a = startAngle + turn * i / segments;
+    points.push({ x: bed.x + Math.sin(a) * 2.2, z: bed.z + Math.cos(a) * 2.2 });
+  }
+  tentSleep.walking = true;
+  try {
+    for (const point of points) {
+      const from = { x: p.x, z: p.z };
+      const duration = fastMode() ? 50 : Math.hypot(point.x - from.x, point.z - from.z) / 2.8 * 1000;
+      const start = performance.now();
+      p.yaw = Math.atan2(point.x - from.x, point.z - from.z);
+      let t = 0;
+      while (t < 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        t = Math.min(1, (performance.now() - start) / Math.max(1, duration));
+        const spot = resolveCollisions(from.x + (point.x - from.x) * t, from.z + (point.z - from.z) * t, PLAYER_R,
+          [STATIC_OBSTACLES, buildingObstacles(getGame().buildings), worldPropObstacles()], currentGates());
+        p.x = spot.x;
+        p.z = spot.z;
+      }
+    }
+    p.yaw = bed.rot + Math.PI;
+  } finally {
+    tentSleep.walking = false;
+  }
+}
+
 /** Lie down and recover; story days show a card, free days wake straight into the next morning. */
 export async function sleepTonight(bed: PlacedBuilding | null) {
   setGame({ mode: "busy", focus: null, needsPulse: false });
   rt.beacons = { ids: [], until: 0 };
   const day = getGame().quest.day;
-  if (day === 3) {
-    await say("kai", "Look! Boxes from the ship!", "みて！ ふねの はこだ！");
-    rt.camera.mode = "shot";
-    rt.camera.shot = COVE_LOOK_SHOT;
-    await wait(1400);
-    await say("kai", "They're in the next cove!", "となりの いりえに あるよ！");
-    rt.camera.mode = "follow";
-    rt.camera.shot = null;
-    setGame({ mode: "busy" });
-  }
   const p = rt.player;
-  if (bed) p.yaw = Math.atan2(bed.x - p.x, bed.z - p.z);
+  const tent = bed?.type === "shelter" && bed.built ? bed : null;
+  if (tent) await walkToTent(tent);
+  else if (bed) p.yaw = Math.atan2(bed.x - p.x, bed.z - p.z);
   audio.play("sleep");
-  await changePose(1);
+  await changePose(1, tent ? () => {
+    // Only this relocation bypasses the tent's collision, fully under black.
+    const inside = tentBed(tent);
+    p.x = inside.x;
+    p.z = inside.z;
+    p.yaw = tent.rot;
+    tentSleep.bed = tent;
+  } : undefined);
   await wait(650);
   await fadeToBlack();
   setGame({ sleeping: true });
@@ -213,6 +250,7 @@ export async function nextDay(day = nextDayNumber(getGame().quest.day)) {
     setGame({ dayTitle: null });
     await changePose(0);
     if (isStoryDay(previousDay) || dayDef(day).steps.length) await morningTalk(q.day);
+    faceOutOfTent();
     setGame({ mode: "explore" });
     refreshQuest();
     updateHint();
@@ -234,23 +272,33 @@ export async function resumeMorning(day: number) {
   setGame({ dayTitle: null });
   await changePose(0);
   await morningTalk(day);
+  faceOutOfTent();
   setGame({ mode: "explore" });
   refreshQuest();
 }
 
-/** The player wakes lying beside the shelter (or fire); Kai is up already, next to the camp. */
+function faceOutOfTent() {
+  const bed = sleepPlace();
+  if (bed?.type === "shelter" && bed.built) rt.player.yaw = bed.rot;
+}
+
+/** Tent sleepers wake standing outside its rotated entrance; fire sleep stays as before. */
 function wakeAtCamp() {
   const bed = sleepPlace();
   const p = rt.player;
   const base = bed ?? { x: p.x, z: p.z };
-  const spot = resolveCollisions(base.x + 1.2, base.z + 2.2, PLAYER_R, [STATIC_OBSTACLES, buildingObstacles(getGame().buildings)], currentGates());
+  const tent = bed?.type === "shelter" && bed.built ? bed : null;
+  const outside = tent ? tentEntrance(tent) : { x: base.x + 1.2, z: base.z + 2.2 };
+  const spot = resolveCollisions(outside.x, outside.z, PLAYER_R, [STATIC_OBSTACLES, buildingObstacles(getGame().buildings)], currentGates());
   p.x = spot.x;
   p.z = spot.z;
-  p.vx = p.vz = 0;
+  p.vx = p.vz = p.speed = 0;
   p.action = null;
-  p.lying = p.lyingTarget = 1;
+  p.lying = p.lyingTarget = tent ? 0 : 1;
+  tentSleep.bed = null;
+  tentSleep.walking = false;
   placeKaiAtCamp();
-  p.yaw = Math.atan2(rt.kai.x - p.x, rt.kai.z - p.z);
+  p.yaw = tent ? tent.rot : Math.atan2(rt.kai.x - p.x, rt.kai.z - p.z);
   rt.camera.mode = "follow";
   rt.camera.shot = null;
   rt.camera.yaw = 0.35;

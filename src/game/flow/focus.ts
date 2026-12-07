@@ -84,7 +84,7 @@ function candidates(): Candidate[] {
   }
   if (!g.bridgeBuilt) {
     out.push({
-      focus: { id: BRIDGE.id, kind: "bridge", verb: "Build", noun: "a bridge", icon: "bridge" },
+      focus: { id: BRIDGE.id, kind: "bridge", verb: "Make", noun: "a bridge", icon: "bridge" },
       x: BRIDGE.beachSide.x,
       z: BRIDGE.beachSide.z,
       reach: INTERACT_RANGE + 0.6
@@ -120,7 +120,7 @@ function candidates(): Candidate[] {
     } else if (b.type === "shelter") {
       const focus: Focus = b.built
         ? { id: b.id, kind: "shelter", verb: "Sleep", noun: "in the tent", icon: "moon" }
-        : { id: b.id, kind: "shelter", verb: "Build", noun: "the tent", icon: "shelter" };
+        : { id: b.id, kind: "shelter", verb: "Make", noun: "the tent", icon: "shelter" };
       out.push({ focus, x: b.x, z: b.z, reach: INTERACT_RANGE + 1.1 });
     }
   }
