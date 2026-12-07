@@ -12,7 +12,7 @@ import { installKeyboard } from "./input/keyboard";
 import { onKey } from "./game/flow/input";
 import { hasSaved } from "./game/flow/session";
 import { getGame, setGame, useGame } from "./game/store";
-import { rt } from "./game/runtime";
+import { clearMovement, rt } from "./game/runtime";
 import { tts } from "./audio/tts";
 import { audio } from "./audio/audio";
 import { fadeDuration } from "./game/flow/transition";
@@ -86,7 +86,7 @@ function BottomPanels() {
 
 export function App() {
   const wrap = useRef<HTMLDivElement>(null);
-  useEffect(() => installKeyboard(onKey), []);
+  useEffect(() => installKeyboard(onKey, clearMovement), []);
   useEffect(() => tts.onSpeakingChange((on) => audio.setSpeaking(on)), []);
   useEffect(() => {
     if (window.matchMedia?.("(pointer: coarse)").matches) setGame({ touch: true });

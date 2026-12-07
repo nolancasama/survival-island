@@ -15,6 +15,7 @@ let rateScale = 1;
 let speaking = 0;
 const listeners = new Set<Listener>();
 const live = new Set<SpeechSynthesisUtterance>(); // keep references: Chrome drops events of GC'd utterances
+const finishes = new Set<() => void>();
 let cancelGeneration = 0;
 
 const PREFERRED = [/Google US English/i, /Samantha/i, /Microsoft (Aria|Jenny|Ana|Zira)/i, /en[-_]US/i];
@@ -55,7 +56,18 @@ export const tts = {
   },
 
   isSpeaking(): boolean {
-    return speaking > 0;
+    return speaking > 0 || Boolean(synth?.speaking || synth?.pending);
+  },
+
+  /** Invalidates multi-sentence replays when a microphone press cancels speech. */
+  get generation(): number {
+    return cancelGeneration;
+  },
+
+  async cancelAndWait(): Promise<void> {
+    this.cancel();
+    // cancel() can return before the browser has actually stopped its audio.
+    while (this.isSpeaking()) await new Promise<void>((resolve) => window.setTimeout(resolve, 20));
   },
 
   /** 1 = normal classroom speed, < 1 = slower. */
@@ -72,9 +84,11 @@ export const tts = {
       const finish = () => {
         if (done) return;
         done = true;
+        finishes.delete(finish);
         setSpeaking(-1);
         resolve();
       };
+      finishes.add(finish);
       if (!synth) {
         window.setTimeout(finish, estimate);
         return;
@@ -114,5 +128,9 @@ export const tts = {
     } catch {
       /* ignore */
     }
+    // Chrome may omit cancellation events. Settle promises ourselves; the
+    // native speaking/pending flags still gate cancelAndWait().
+    live.clear();
+    [...finishes].forEach((finish) => finish());
   }
 };

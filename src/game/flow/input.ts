@@ -1,5 +1,5 @@
 import { getGame, setGame } from "../store";
-import { cancelAsk, chooseIndex, hasLine, micPress, nextLine } from "./ask";
+import { cancelAsk, cancelRecording, chooseIndex, hasLine, micPress, nextLine } from "./ask";
 import { cancelPlacing, closeCraft, confirmPlacing, eatFirst, interact, makeItem, needs, openCraft, rotatePlacing } from "./actions";
 import { addFromJoint, confirmPiece, cycleLength, nudgeNotch, stopPipe, takeOffPiece, turnPiece, undoPiece } from "./chapter3";
 import { checkCraft, RECIPE_ORDER } from "../logic/crafting";
@@ -22,7 +22,10 @@ export function onKey(code: string) {
   switch (g.mode) {
     case "ask": {
       if (code === "Space") micPress();
-      else if (code === "Escape") cancelAsk();
+      else if (code === "Escape") {
+        if (g.prompt?.status === "listening") cancelRecording();
+        else cancelAsk();
+      }
       else if (code.startsWith("Digit") || code.startsWith("Numpad")) {
         const n = Number(code.replace(/\D/g, ""));
         if (n >= 1 && n <= 4) chooseIndex(n - 1);

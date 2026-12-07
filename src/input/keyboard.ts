@@ -17,24 +17,27 @@ function isTyping(e: KeyboardEvent): boolean {
 }
 
 /** Install listeners. `onPress` receives fresh presses only (no auto-repeat). */
-export function installKeyboard(onPress: (code: string, e: KeyboardEvent) => void): () => void {
+export function installKeyboard(onPress: (code: string, e: KeyboardEvent) => void, clearMovement: () => void): () => void {
   const down = (e: KeyboardEvent) => {
     if (isTyping(e)) return;
     const fresh = !keys.has(e.code) && !e.repeat;
-    keys.add(e.code);
+    // A held key must not restore movement after an action clears the input.
+    if (!e.repeat) keys.add(e.code);
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
     if (fresh) onPress(e.code, e);
   };
   const up = (e: KeyboardEvent) => {
     keys.delete(e.code);
   };
-  const blur = () => keys.clear();
+  const blur = () => clearMovement();
   window.addEventListener("keydown", down);
   window.addEventListener("keyup", up);
   window.addEventListener("blur", blur);
+  document.addEventListener("visibilitychange", blur);
   return () => {
     window.removeEventListener("keydown", down);
     window.removeEventListener("keyup", up);
     window.removeEventListener("blur", blur);
+    document.removeEventListener("visibilitychange", blur);
   };
 }

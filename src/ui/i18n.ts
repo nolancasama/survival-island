@@ -274,6 +274,8 @@ export function hints(classroom: boolean): Record<string, { keys: Bi; touch: Bi 
 export const HINTS = hints(false);
 
 export const UI = {
+  cancelRecording: { en: "Cancel", ja: "ろくおんを やめる" },
+  closePrompt: { en: "Close", ja: "とじる" },
   speakKeys: { en: "Press SPACE and say it!", ja: "スペースを おして えいごで いおう！" },
   speakTouch: { en: "Tap the mic and say it!", ja: "マイクを タップして えいごで いおう！" },
   listening: { en: "Listening…", ja: "きいてるよ…" },

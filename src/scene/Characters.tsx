@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { rt } from "../game/runtime";
+import { clearMovement, rt } from "../game/runtime";
 import { getGame, setGame } from "../game/store";
 import { keyboardMove, keys } from "../input/keyboard";
 import { groundY, POND, shoreZ } from "../game/world/island";
@@ -260,6 +260,10 @@ export function Player() {
     const g = getGame();
     const canMove =
       g.screen === "game" && (g.mode === "explore" || g.mode === "place" || (g.mode === "pipe" && g.pipe?.kind === "lay")) && !g.settingsOpen && rt.time >= p.frozenUntil && p.lying < 0.05;
+
+    // Short actions (including pole installation) freeze without changing mode.
+    // Discard input during that period, including presses made while blocked.
+    if (!canMove && (keys.size > 0 || rt.joy.active || p.speed > 0)) clearMovement();
 
     let mx = 0;
     let my = 0;

@@ -8,6 +8,7 @@ import { START_STATS } from "./logic/stats";
 import type { PlacedBuilding, PlaceProblem } from "./world/placement";
 import type { IconId } from "../ui/icons";
 import { EMPTY_NETWORK, type Network, type PieceKind, type PieceProblem } from "./logic/waterworks";
+import { clearMovement } from "./runtime";
 
 export type Screen = "title" | "game" | "dayEnd";
 
@@ -442,6 +443,13 @@ export const useGame = create<GameState>(() => ({
 
 export const setGame = useGame.setState;
 export const getGame = useGame.getState;
+
+useGame.subscribe((next, previous) => {
+  if ((next.mode !== previous.mode && next.mode !== "explore") || next.screen !== previous.screen ||
+      (!previous.settingsOpen && next.settingsOpen) || next.carry !== previous.carry) {
+    clearMovement();
+  }
+});
 
 let toastId = 1;
 /** Short message in the top-centre stack; disappears by itself. */
