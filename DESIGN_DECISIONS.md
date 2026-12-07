@@ -108,6 +108,26 @@ accepts "build" as an alternative. Internal identifiers are unchanged.
 
 Rejected: nothing. Not done: fixed cameras (cancelled by the user).
 
+**Changes made while building**
+- Speech/input: the microphone's existing second press now cancels recording,
+  like the visible Cancel button and Escape. Valid interim matches still succeed;
+  only final word-bearing nonmatches count, and any recognition error invalidates
+  the session's miss. The existing three-miss fallback threshold is unchanged.
+- Confirmed TTS/STT cause: cancellation returned before native speech necessarily
+  ended; recognition opened immediately, cancelled replay continuations could
+  resume, and recognition end counted silence/abort as misses. Recording now
+  awaits both game and native speech shutdown, invalidates replay generations,
+  and guards callbacks with session tokens. New game speech cancels recording
+  before it can be accepted as a student response.
+- Confirmed pole movement cause: installation uses a short `frozenUntil` pause
+  without a mode change. Held keyboard/joystick input survived the pause and
+  resumed afterwards. Mode transitions and blocked movement frames now clear
+  intent; keyboard repeats and an old touch pointer cannot restore it. Placement
+  and pipe aiming still allow movement from fresh input.
+- Cancel and Close use text labels with optional Japanese, with a minimum
+  56-pixel button height. Close follows the existing interaction cancellation;
+  mandatory story prompts expose only recording cancellation.
+
 ## 2026-11-29 — Story reorganization: the cave and rescue become the Finale
 
 This decision supersedes the 2026-11-28 Day 5 failed-radio ending and its

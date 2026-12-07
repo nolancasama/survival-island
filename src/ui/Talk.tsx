@@ -1,5 +1,5 @@
 import { useGame } from "../game/store";
-import { cancelAsk, choose, micPress, nextLine, replay, micUsable } from "../game/flow/ask";
+import { cancelAsk, cancelRecording, choose, micPress, nextLine, replay, micUsable } from "../game/flow/ask";
 import { Icon } from "./icons";
 import { Portrait, SPEAKER_NAME } from "./Portrait";
 import { UI } from "./i18n";
@@ -26,9 +26,7 @@ export function PromptPanel() {
     p.status === "listening"
       ? UI.listening
       : p.status === "miss"
-        ? p.misses >= 2 && p.misses < 3
-          ? UI.listen
-          : p.buttons && mic
+        ? p.buttons && mic
             ? UI.rescue
             : UI.tryAgain
         : p.status === "unclear"
@@ -101,7 +99,13 @@ export function PromptPanel() {
                 {!touch && <kbd>SPACE</kbd>}
               </button>
             )}
-            <button className="speaker" onClick={() => void replay()} aria-label="Listen again" data-testid="replay">
+            {p.status === "listening" && (
+              <button className="prompt-dismiss" onClick={() => cancelRecording()} aria-label="Cancel recording" data-testid="prompt-cancel">
+                <span>{UI.cancelRecording.en}</span>
+                <Ja>{UI.cancelRecording.ja}</Ja>
+              </button>
+            )}
+            <button className="speaker" disabled={p.status === "listening"} onClick={() => void replay()} aria-label="Listen again" data-testid="replay">
               <Icon id="speaker" size={26} />
             </button>
             <div className="prompt-status" data-testid="prompt-status">
@@ -124,8 +128,9 @@ export function PromptPanel() {
           </div>
         </div>
         {p.cancellable && p.status !== "correct" && (
-          <button className="close" onClick={() => cancelAsk()} aria-label="Close" data-testid="prompt-close">
+          <button className="prompt-dismiss" onClick={() => cancelAsk()} aria-label="Close" data-testid="prompt-close">
             <Icon id="close" size={20} />
+            <span>{UI.closePrompt.en}<Ja>{UI.closePrompt.ja}</Ja></span>
           </button>
         )}
       </div>

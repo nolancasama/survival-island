@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGame } from "../game/store";
-import { rt } from "../game/runtime";
+import { onMovementReset, rt } from "../game/runtime";
 import { interact } from "../game/flow/actions";
 import { Icon } from "./icons";
 
@@ -35,6 +35,14 @@ function Joystick() {
     rt.joy.y = 0;
     rt.joy.active = false;
   };
+  useEffect(() => {
+    const unsubscribe = onMovementReset(end);
+    return () => {
+      unsubscribe();
+      rt.joy.x = rt.joy.y = 0;
+      rt.joy.active = false;
+    };
+  }, []);
 
   return (
     <div
@@ -52,6 +60,7 @@ function Joystick() {
       }}
       onPointerUp={end}
       onPointerCancel={end}
+      onLostPointerCapture={end}
     >
       <div className="joystick-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
     </div>
@@ -60,6 +69,7 @@ function Joystick() {
 
 function RunToggle() {
   const [on, setOn] = useState(rt.runToggle);
+  useEffect(() => onMovementReset(() => setOn(false)), []);
   return (
     <button
       className={`run-toggle ui ${on ? "on" : ""}`}
@@ -81,8 +91,8 @@ export function TouchControls() {
   const screen = useGame((s) => s.screen);
   const mode = useGame((s) => s.mode);
   const focus = useGame((s) => s.focus);
-  if (!touch || screen !== "game") return null;
   const layingPipe = useGame((s) => s.pipe?.kind === "lay");
+  if (!touch || screen !== "game") return null;
   const walking = mode === "explore" || mode === "place" || (mode === "pipe" && layingPipe);
   return (
     <>
