@@ -9,19 +9,21 @@ and `DESIGN_DECISIONS.md` for the decisions behind it.
 
 | Stage (Part B §10) | Chapters | Status |
 | --- | --- | --- |
-| 1 Survive | Chapter 1, Days 1–3 (survival basics, ending with Kai spotting the shipwreck's boxes) | built |
+| 1 Survive | Chapter 1, Days 1–3 (survival basics; Kai spots the shipwreck's boxes on the Day 4 morning) | built |
 | 2 Build a Home | Chapter 2, Days 4–6 (box, rack, rain catcher, Milestones 1–3) | built |
 | 2 Build a Home | Chapter 3, Days 7–8 (Upper Stream, pipes, tank, Milestone 4) | built |
-| Free play | Day 9 onward | built |
+| 6 Rescue (Finale) | Finale: Discover and Finale: Escape (unnumbered), after Day 8 | built (2026-12-07) |
+| Free play | Day 9 onward, after the rescue, on the same island | built |
 | 2 Build a Home (cont.) | Better housing (Milestone 5) | proposed |
 | 3 Discover Other Survivors | First additional survivor (Milestone 6) | proposed |
 | 4–5 Village and Ingenious Settlement | Milestones 7–11 | proposed |
-| 6 Rescue | Final Rescue (Milestone 12) absorbs the preserved developer Finale | proposed |
+| 6 Rescue | Final Rescue (Milestone 12): later chapters are inserted before the Finale | Finale in place; expansion proposed |
 
-The title offers teacher starts for Chapters 2 and 3. The former cave and
-clifftop days are playable through the developer picker as **Finale: Discover**
-and **Finale: Escape**. The preserved sequence ends with a working radio call
-and helicopter rescue. Normal story progression goes from Chapter 3 to free play.
+The title offers teacher starts for Chapters 2 and 3. Since 2026-12-07 the
+former cave and clifftop days follow Day 8 in normal play as **Finale: Discover**
+and **Finale: Escape** (the developer picker still offers both). The Finale ends
+with a working radio call and helicopter rescue; "Continue exploring" leads to
+free play from Day 9 on the same island. New chapters go before the Finale.
 
 ---
 
@@ -758,7 +760,7 @@ Support modular devices combining mechanical motion, water flow, cargo transport
 
 **Milestone 12 — Final Rescue**
 
-Integrate the preserved developer Finale into the expanded story. Its existing
+The Finale is already in the story (2026-12-07); later chapters slot in before it. Its existing
 cave discovery, clifftop signal fire, working radio and helicopter sequence
 provide the rescue. Continue settlement play after the ending.
 

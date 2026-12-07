@@ -265,10 +265,10 @@ test("Day 8: the pipe to camp, save and resume, a full tank, boiling water, and 
   await fast(page, true);
   await page.getByTestId("next-chapter").click();
   // The story continues into the Finale on the same island (no preset).
-  await until(page, "Kai links the water to the cave", (st) => st.day === -2 && st.line?.en === "Good morning! We have water at camp now. Great job!");
-  await page.keyboard.press("KeyE");
-  await line(page, "Let's explore! Look at the cave.");
-  await until(page, "Finale: Discover asks about the torch", (st) => st.prompt?.question === "Can you make a torch?");
+  // Fast mode moves through the morning quickly: wait for the Finale itself, answering the torch question if it is open.
+  await until(page, "Finale: Discover morning", (st) => st.day === -2 && (st.prompt?.question === "Can you make a torch?" || (st.mode === "explore" && st.step === "torch" && !st.line)));
+  if ((await state(page)).prompt) await tap(page, "yesICan");
+  await until(page, "Finale: Discover, exploring", (st) => st.day === -2 && st.step === "torch" && st.mode === "explore" && !st.line && !st.prompt);
   const finale = await state(page);
   expect(finale).toMatchObject({ freePlay: false, enteredCave: false, rescued: false });
   expect(finale.buildings.map((b) => b.id).sort()).toEqual(island.buildings.map((b) => b.id).sort());

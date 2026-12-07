@@ -67,7 +67,18 @@ async function walk(page: Page, destination: Point) {
     const dx = (point.x - from.x) / length;
     const dz = (point.z - from.z) / length;
     await hook(page, "setCameraFollow", Math.atan2(-dx, -dz));
-    await page.keyboard.down("KeyW");
+    await waitFor(page, idle);
+    // A key held through a busy moment is discarded by design (stale input);
+    // like a player, press again until walking actually starts.
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await page.keyboard.down("KeyW");
+      try {
+        await waitFor(page, (now) => now.player.speed > 0.3, 1500);
+        break;
+      } catch {
+        await page.keyboard.up("KeyW");
+      }
+    }
     try {
       await waitFor(page, (now, target) => (target.x - now.player.x) * target.dx + (target.z - now.player.z) * target.dz < 0.12,
         20_000, { ...point, dx, dz });

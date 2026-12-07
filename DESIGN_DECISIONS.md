@@ -127,6 +127,47 @@ Rejected: nothing. Not done: fixed cameras (cancelled by the user).
 - Cancel and Close use text labels with optional Japanese, with a minimum
   56-pixel button height. Close follows the existing interaction cancellation;
   mandatory story prompts expose only recording cancellation.
+- **No save version bump (replaces "Saves v7").** The schema did not change,
+  so the Finale rule is an idempotent load-time normalization
+  (`finaleForUnrescued` in `save.ts`) applied to v6 and migrated saves; the
+  version stays 6. Rejected: a v7 key, which would have rewritten every e2e
+  fixture and made new saves unreadable to the build still live in another
+  tab. Nothing is granted, so held torch/radio/metal tick their Finale steps
+  once. The `?debug=1` gate on loading Finale saves is removed; the picker
+  itself stays debug-only. The debug "Day 9" start now means post-rescue free
+  play (rescued, cave and cliff done, torch and radio in the bag).
+- **Day 7 default height.** One long piece from the upper intake at notch 1
+  (`DAY7_NOTCH`) snaps onto the bucket and fills it; the old default (notch 2)
+  climbed and required lowering. The "too high, lower it" judgement and
+  "It's too high." therefore leave Day 7 and remain on Day 8, where Kai's test
+  and full editing apply. A placed piece that pours beside the bucket shows
+  "Missed the bucket!" over it and a toast at once. The bucket has no Move
+  option on Day 7 (only "Get water" once it holds water).
+- **Kai's lean-to roof** was the z-fighting "green striped object": six leaf
+  boxes overlapped by 5 cm with coplanar faces. Alternate leaves are now
+  raised 2.5 cm (shingled), keeping the roof closed. Rejected: narrowing the
+  leaves, which removed the shimmer but opened dark seams.
+- **Bamboo cause:** the walkable trail capsule started at x ≥ 26.8 while the
+  forest ended at 26.65, so the player met an invisible wall between the
+  thicket and the grove; every trail segment is now walkable once the thicket
+  is cut. Harvestable clumps carry a cream tie in their merged geometry.
+  Six clumps give 18 poles plus the thicket's 2 (rack needs 9).
+- **Construction sites:** rack and rain catcher sites show corner stakes, a
+  ground-following cord, and one merged translucent ghost of every missing
+  part (one extra draw call for all sites, hidden beyond `DETAIL_DISTANCE`).
+- **Storage box at camp** is never offered "Carry" again, including in free
+  play (it is the camp's storage). A big box left outside camp can still be
+  carried.
+- **Day 2 wording:** "Make a tent" (craft the kit) then "Make the tent" (put
+  it up; spoken "Make a tent."). The Japanese lines keep つくろう / たてよう apart.
+- **Free play text:** "Free play: the story is complete. Explore the island!"
+  on the objective, "Free play" on the day title, a note on the Rescued card,
+  and Kai's first Day 9 line "We're back on our island! This is free play.
+  Let's explore!" The Day 8 card's button reads "Finale: Discover →".
+- **Who built it:** Codex (via the router) did speech/input and most of
+  Chapters 1–2 before its usage limit (2026-12-07); Claude reviewed, finished
+  Chapters 1–2 and implemented Day 7, the Finale integration, saves and the
+  vocabulary change directly.
 
 ## 2026-11-29 — Story reorganization: the cave and rescue become the Finale
 
