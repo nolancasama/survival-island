@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { rt } from "../game/runtime";
+import { clearMovement, rt } from "../game/runtime";
 import { getGame, setGame } from "../game/store";
 import { keyboardMove, keys } from "../input/keyboard";
 import { groundY, POND, shoreZ } from "../game/world/island";
@@ -12,6 +12,7 @@ import { canRun } from "../game/logic/stats";
 import { findFocus } from "../game/flow/focus";
 import { currentGates, worldPropObstacles } from "../game/flow/places";
 import { twoCarry } from "../game/flow/chapter2";
+import { tentBedY, tentSleep } from "../game/flow/tentSleep";
 import { pipeObstacles } from "../game/world/pipeWorld";
 import { audio } from "../audio/audio";
 import { tts } from "../audio/tts";
@@ -261,6 +262,10 @@ export function Player() {
     const canMove =
       g.screen === "game" && (g.mode === "explore" || g.mode === "place" || (g.mode === "pipe" && g.pipe?.kind === "lay")) && !g.settingsOpen && rt.time >= p.frozenUntil && p.lying < 0.05;
 
+    // Short actions (including pole installation) freeze without changing mode.
+    // Discard input during that period, including presses made while blocked.
+    if (!canMove && (keys.size > 0 || rt.joy.active || p.speed > 0)) clearMovement();
+
     let mx = 0;
     let my = 0;
     if (canMove) {
@@ -326,9 +331,9 @@ export function Player() {
     p.y = walkingSurfaceY(p.x, p.z, g.bridgeBuilt);
 
     // ---- animation
-    const moving = Math.min(1, speed / WALK);
+    const moving = tentSleep.walking ? 0.67 : Math.min(1, speed / WALK);
     const runK = Math.max(0, Math.min(1, (speed - WALK) / (RUN - WALK)));
-    p.step += dt * speed * 2.7;
+    p.step += dt * (tentSleep.walking ? 2.8 : speed) * 2.7;
     const swing = Math.sin(p.step) * (0.55 + runK * 0.35) * moving;
     let armLx = -swing * 0.8;
     let armRx = swing * 0.8;
@@ -443,6 +448,7 @@ export function Player() {
       rig.pose.current.position.z = -p.lying * 0.6;
     }
     if (rig.torso.current) rig.torso.current.rotation.x = bend;
+    if (p.lying && tentSleep.bed && g.buildings.includes(tentSleep.bed)) p.y = tentBedY(tentSleep.bed);
     if (rig.root.current) {
       rig.root.current.position.set(p.x, p.y, p.z);
       rig.root.current.rotation.y = p.yaw;

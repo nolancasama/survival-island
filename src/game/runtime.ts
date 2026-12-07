@@ -2,6 +2,7 @@ import type { Vec3 } from "./types";
 import { KAI_HOME, SPAWN } from "./world/island";
 import { START_STATS, type Stats } from "./logic/stats";
 import type { PiecePlan } from "./logic/waterworks";
+import { keys } from "../input/keyboard";
 
 /**
  * Mutable per-frame state shared by the scene, input and game flow. Kept out
@@ -163,6 +164,24 @@ export const rt = {
   }
 };
 
+const movementResetListeners = new Set<() => void>();
+
+/** Also invalidate a held touch pointer, so moving it cannot revive old intent. */
+export function onMovementReset(listener: () => void) {
+  movementResetListeners.add(listener);
+  return () => { movementResetListeners.delete(listener); };
+}
+
+export function clearMovement() {
+  keys.clear();
+  rt.joy.x = rt.joy.y = 0;
+  rt.joy.active = false;
+  rt.runToggle = false;
+  rt.player.vx = rt.player.vz = rt.player.speed = 0;
+  rt.player.running = false;
+  for (const listener of movementResetListeners) listener();
+}
+
 let floaterId = 1;
 /** Floating word at a world point ("+1 wood"). */
 export function floatText(text: string, x: number, y: number, z: number) {
@@ -171,6 +190,7 @@ export function floatText(text: string, x: number, y: number, z: number) {
 }
 
 export function resetRuntime() {
+  clearMovement();
   const p = rt.player;
   p.x = SPAWN.x;
   p.z = SPAWN.z;

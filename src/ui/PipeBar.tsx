@@ -84,7 +84,7 @@ export function PipeBar() {
     <div className="panel placebar pipebar ui" data-testid="pipe-bar" data-problem={pipe.problem ?? ""} data-slope={pipe.slope}>
       <Icon id="pipe" size={38} />
       <div className="place-text">
-        <strong>Build a pipe. <Notches n={pipe.notch} /></strong>
+        <strong>Make a pipe. <Notches n={pipe.notch} /></strong>
         {status}
         <Ja>あるいて むきを きめよう ・ ぼう {poles} / みじかい ぼう {shortPoles}</Ja>
       </div>

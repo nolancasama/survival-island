@@ -3,6 +3,8 @@
  * One press = one bounded listening session. The caller judges results.
  */
 
+import { tts } from "./tts";
+
 interface RecAlternative {
   transcript: string;
 }
@@ -46,6 +48,8 @@ export interface ListenHandlers {
 /** Errors that mean speech cannot work here (switch to buttons). */
 export const HARD_ERRORS = new Set(["not-allowed", "service-not-allowed", "audio-capture", "unsupported", "start-failed"]);
 
+let sessionToken = 0;
+
 export const recognition = {
   get supported(): boolean {
     return ctor() !== null;
@@ -53,14 +57,19 @@ export const recognition = {
 
   /** Start one listening session. Returns a function that cancels it. */
   listen(h: ListenHandlers, maxMs = 8000): () => void {
+    const token = ++sessionToken;
     const Ctor = ctor();
     let ended = false;
     let timer = 0;
+    let endTimer = 0;
+    const current = () => !ended && token === sessionToken && !tts.isSpeaking();
     const end = () => {
       if (ended) return;
+      const deliver = current();
       ended = true;
       window.clearTimeout(timer);
-      h.onEnd();
+      window.clearTimeout(endTimer);
+      if (deliver) h.onEnd();
     };
     if (!Ctor) {
       h.onError("unsupported");
@@ -73,7 +82,7 @@ export const recognition = {
     rec.maxAlternatives = 8;
     rec.continuous = false;
     rec.onresult = (e) => {
-      if (ended) return;
+      if (!current()) return;
       const res = e.results[e.results.length - 1];
       if (!res) return;
       const alts: string[] = [];
@@ -81,7 +90,7 @@ export const recognition = {
       h.onResult(alts, res.isFinal);
     };
     rec.onerror = (e) => {
-      if (!ended) h.onError(e.error);
+      if (current()) h.onError(e.error);
     };
     rec.onend = end;
     // Safety cap: some recognisers never fire onend.
@@ -91,7 +100,7 @@ export const recognition = {
       } catch {
         /* ignore */
       }
-      window.setTimeout(end, 700);
+      endTimer = window.setTimeout(end, 700);
     }, maxMs);
     try {
       rec.start();
@@ -100,12 +109,16 @@ export const recognition = {
       end();
     }
     return () => {
+      // Invalidate before abort(): some browsers dispatch callbacks synchronously.
+      ended = true;
+      if (token === sessionToken) sessionToken++;
+      window.clearTimeout(timer);
+      window.clearTimeout(endTimer);
       try {
         rec.abort();
       } catch {
         /* ignore */
       }
-      end();
     };
   }
 };

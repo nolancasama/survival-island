@@ -45,7 +45,9 @@ describe("debug day start", () => {
   });
 
   it("seeds the Finale with completed Chapters 1–3 and keeps its items out of teacher starts", () => {
-    for (const day of [4, 7, 9]) {
+    // Teacher starts (Days 4 and 7) stay before the Finale; Day 9 is post-rescue free play.
+    expect(dayStartState(9)).toMatchObject({ rescued: true, enteredCave: true, bag: { torch: 1, radio: 1 } });
+    for (const day of [4, 7]) {
       const state = dayStartState(day);
       for (const id of ["metal", "radio", "torch"] as const) expect(state.bag?.[id]).toBeUndefined();
       expect(state.unlocked).not.toContain("torch");

@@ -57,8 +57,8 @@ function Objective() {
           <Ja>{quest.day}にちめ</Ja>
         </div>
         <p className="free-play">
-          Free time: explore the island!
-          <Ja>じゆうに しまを たんけんしよう！</Ja>
+          {day.en}
+          <Ja>{day.ja}</Ja>
         </p>
       </div>
     );

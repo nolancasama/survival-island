@@ -15,7 +15,86 @@ const stubsSrc = fs.readFileSync(path.join(root, "tests", "e2e", "stubs.ts"), "u
 const stubs = stubsSrc.slice(stubsSrc.indexOf("`") + 1, stubsSrc.lastIndexOf("`"));
 
 // Hardware GPU by default (machine-wide testing workflow); CB_SWIFTSHADER=1 for compatibility.
-const browser = await chromium.launch({
+export async function captureChapterTwo(page) {
+const logs = [];
+page.on("console", (m) => {
+  if (m.type() === "error" || m.type() === "warning") logs.push(`[${m.type()}] ${m.text()}`);
+});
+page.on("pageerror", (e) => logs.push(`[pageerror] ${e.message}`));
+await page.addInitScript(stubs);
+
+const call = (name, ...args) =>
+  page.evaluate(
+    ([method, values]) => window.__si[method](...values),
+    [name, args]
+  );
+const state = () => page.evaluate(() => window.__si.state());
+const measurements = {};
+const requireState = async (label, predicate, arg = null, timeout = 20_000) => {
+  try {
+    await page.waitForFunction(
+      ([source, value]) => {
+        const s = window.__si.state();
+        return new Function("s", "arg", `return (${source})(s, arg);`)(s, value);
+      },
+      [predicate.toString(), arg],
+      { timeout, polling: 30 }
+    );
+  } catch (error) {
+    throw new Error(`HARNESS_PRECONDITION_FAILED: ${label}`, { cause: error });
+  }
+};
+const settle = async (seconds = 0.22) => {
+  const until = (await state()).time + seconds;
+  await requireState("render clock did not advance", (s, t) => s.time >= t, until);
+};
+
+let shotNumber = 0;
+const shot = async (name) => {
+  const file = path.join(outDir, `${String(++shotNumber).padStart(2, "0")}-${name}.png`);
+  await page.screenshot({ path: file });
+  console.log("saved", path.relative(root, file));
+};
+const perfAt = async (name) => {
+  await settle(0.35);
+  measurements[name] = await call("perf");
+  console.log(`perf (${name}):`, JSON.stringify(measurements[name]));
+};
+const frame = async (x, z, faceX, faceZ, pitch = 0.42, dist = 9.5) => {
+  const p = await call("goto", x, z, faceX, faceZ);
+  const faceYaw = Math.atan2(faceX - p.x, faceZ - p.z);
+  await call("setCameraFollow", faceYaw + Math.PI, pitch, dist);
+  await settle();
+  return p;
+};
+const frameNode = async (node) => {
+  await call("goTo", node.id);
+  const p = (await state()).player;
+  const faceYaw = Math.atan2(node.x - p.x, node.z - p.z);
+  // Keep the player beside the resource instead of directly covering it.
+  await call("setCameraFollow", faceYaw + Math.PI + 0.7, 0.43, 7.2);
+  await settle();
+};
+
+await page.goto(`${process.env.SHOTS_BASE_URL ?? base}?e2e=1&seed=3`);
+await page.waitForFunction(() => Boolean(window.__si), null, { timeout: 20_000 });
+await call("showWorld");
+await requireState("world view did not open", (s) => s.screen === "game" && s.mode === "explore");
+await call("setClock", 0.1);
+await call("setGates", { pathCleared: true, bridgeBuilt: true, cliffOpen: false, coveOpen: false, groveOpen: false });
+await call("setInCave", false);
+await call("setBuildings", []);
+const world = await call("world");
+const pass = world.covePassage;
+
+// The tidal passage: flooded, then low tide.
+await frame(pass[0].x - 4, pass[0].z + 3, pass[2].x, pass[2].z, 0.42, 10);
+await shot("passage-high-tide");
+const tideAt = (await state()).time;
+await call("setGates", { coveOpen: true });
+await requireState("tide did not go out", (s, t) => s.time >= t + 3.2, tideAt);
+await shot("passage-low-tide");
+await perfAt("passage");
   channel: "chromium",
   args: [
     ...(process.env.CB_SWIFTSHADER === "1" ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : []),

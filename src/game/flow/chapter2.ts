@@ -24,6 +24,7 @@ import { currentGates, worldPropObstacles } from "./places";
 import { socketsOf, type AskKind } from "./chapter2Focus";
 import { walkKaiRoute } from "../kaiRoute";
 import { audio } from "../../audio/audio";
+import { COVE_LOOK_SHOT } from "../world/phase3";
 
 /**
  * Chapter 2 "A Better Camp" (Days 4–6; EXPANSION_PLAN.md Milestones 1–3).
@@ -68,7 +69,16 @@ const newId = () => `b${Date.now().toString(36)}${buildingSeq++}`;
 
 /** Day 4: low tide opens the passage, and Kai sets off for the cove. */
 export async function coveMorning() {
-  await say("kai", "Good morning! Remember the boxes we saw? Let's make our camp better!", "おはよう！ みた はこ、 おぼえてる？ キャンプを もっと よく しよう！");
+  // The existing morning fact is committed only after the discovery finishes,
+  // so interrupted morning saves replay it and completed saves do not.
+  if (getGame().kai.coveMorning) return;
+  await say("kai", "Look! Boxes from the ship!", "みて！ ふねの はこだ！");
+  rt.camera.mode = "shot";
+  rt.camera.shot = COVE_LOOK_SHOT;
+  await wait(1400);
+  await say("kai", "They're in the next cove!", "となりの いりえに あるよ！");
+  rt.camera.mode = "follow";
+  rt.camera.shot = null;
   await say("kai", "Our bags are full. We need a big box.", "かばんが いっぱいだね。 おおきな はこが いるよ。");
   setGame({ coveOpen: true });
   rt.coveOpenT0 = rt.time;
@@ -138,7 +148,7 @@ export async function helpChapterTwo(day: number) {
         await say("kai", "Look around! Ask me: What is this?", "まわりを みて！ 「What is this?」って きいてね。");
         return;
       case "coveBox":
-        await say("kai", "There is a box in the sand. Open it!", "すなに はこが あるよ。 あけてみて！");
+        await say("kai", "Open the small box in the sand!", "すなの ちいさな はこを あけよう！");
         return;
       case "canvas":
         await say("kai", "Get canvas from the old sails!", "ふるい ほから ぬのを とろう！");
@@ -210,7 +220,7 @@ export async function helpChapterTwo(day: number) {
   await say("kai", "Look! Over there.", "みて！ あそこだよ。");
 }
 
-/** "What do you want to make?" → "Let's build a rack." Kai gives the rack frame. */
+/** "What do you want to make?" → "Let's make a rack." Kai gives the rack frame. */
 async function planRack() {
   await ask({ kind: "command", options: ["buildRack"], picture: "rack", question: { en: "What do you want to make?", by: "kai" }, readQuestion: true, readSentence: true });
   await say("kai", "Good idea! Put it near the tent.", "いいね！ テントの ちかくに おこう。");
@@ -362,6 +372,13 @@ export async function carry(id: string) {
   const building = g.buildings.find((b) => b.id === id);
   const tank = building?.type === "tank";
   const chest = id === SEA_CHEST.id || building?.type === "storage";
+  if (chest && storageAtCamp(g.buildings) && !building) return;
+  if (chest && building && nearCamp(building.x, building.z, g.buildings)) return;
+  if (chest && !g.coveBoxOpened) {
+    await say("kai", "Let's open the small box first.", "さきに ちいさな はこを あけよう。");
+    setGame({ mode: "explore" });
+    return;
+  }
   const at = building ?? (chest ? SEA_CHEST : COVE_BARREL);
   face(at.x, at.z);
   if (!chest && !tank) {

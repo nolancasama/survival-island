@@ -124,44 +124,40 @@ test("Chapter 3 title start and Day 7: the waterfall, the plan, the stairs, and 
   await until(page, "stairs open", (st) => (st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt) && st.chapterThree.stairsOpen && st.step === "bucket");
   expect((await state(page)).bag.pole).toBe(poles + 4);
 
-  // The test pipe: from the upper intake toward the bucket, it snaps onto it ("Connect them.").
+  // Day 7 is guided: only the upper intake is offered, and Kai's bucket cannot be moved.
+  await hook(page, "goTo", "i:lower");
+  await page.waitForTimeout(300); // timed-mechanic: let focus selection run a few frames
+  expect((await state(page)).focus?.id ?? null).not.toBe("i:lower");
+  await hook(page, "goTo", bucket.id);
+  await page.waitForTimeout(300); // timed-mechanic: let focus selection run a few frames
+  expect((await state(page)).focus?.id ?? null).not.toBe(bucket.id);
+
+  // The test pipe from the upper intake starts at the height that pours into the bucket.
   await at(page, "i:upper");
   await page.keyboard.press("KeyE");
   await until(page, "laying from the upper intake", (st) => st.mode === "pipe" && st.chapterThree.pipe?.kind === "lay");
   await expect(page.getByTestId("pipe-bar")).toBeVisible();
+  expect((await state(page)).chapterThree.pipe).toMatchObject({ kind: "lay", notch: 1, len: "long" });
+
+  // Aimed beside the bucket: the water misses, and the game says so at once.
+  await hook(page, "setPipeDir", 6);
+  await until(page, "the preview misses the bucket", (st) => Boolean(st.chapterThree.plan) && !st.chapterThree.plan!.problem && st.chapterThree.plan!.snap === null);
+  await page.getByTestId("pipe-put").click();
+  await until(page, "Put it here.", (st) => st.prompt?.sentences[0] === "Put it here." || st.chapterThree.water.pipes.length === 1);
+  if ((await state(page)).prompt) await speak(page, "Put it here");
+  await until(page, "missed feedback", (st) => st.toasts.includes("The water misses the bucket. Point the pipe at it!"));
+  // Back: take that piece off and aim again.
+  await until(page, "still laying after the miss", (st) => st.mode === "pipe" && st.chapterThree.pipe?.kind === "lay");
+  await page.keyboard.press("Backspace");
+  await until(page, "piece taken off", (st) => st.chapterThree.water.pipes.length === 0);
+
+  // Aimed at the bucket: it snaps on ("Connect them.") and the water flows straight in.
   await hook(page, "setPipeDir", 5);
-  await until(page, "the preview snaps to the bucket and climbs", (st) => st.chapterThree.plan?.snap?.kind === "container" && st.chapterThree.plan.slope === "up");
-  await expect(page.getByTestId("slope-up")).toBeVisible();
+  await until(page, "the preview snaps to the bucket", (st) => st.chapterThree.plan?.snap?.kind === "container" && st.chapterThree.plan.slope !== "up");
   await page.getByTestId("pipe-put").click();
   await until(page, "Connect them.", (st) => st.prompt?.sentences[0] === "Connect them.");
   await speak(page, "Connect them");
   await until(page, "piece put; laying ends at the bucket", (st) => st.chapterThree.water.pipes.length === 1 && st.mode === "explore");
-  // The post on the table rock is higher than the lip: the water spills at the intake.
-  await hook(page, "settleWater");
-  s = await state(page);
-  const post = s.chapterThree.water.joints[0].id;
-  expect(s.chapterThree.overflows).toEqual([{ at: "i:upper", tooHigh: post }]);
-  expect(s.chapterThree.containers.find((c) => c.type === "bucket")!.problem).toBe("tooHigh");
-
-  // Kai looks: "How is it?" — "It's too high."
-  await at(page, "kai");
-  await page.keyboard.press("KeyE");
-  await until(page, "the test question", (st) => st.prompt?.question === "How is it?");
-  expect((await state(page)).prompt?.choices).toEqual(["flowing", "notWork", "tooHigh", "tooLow"]);
-  await speak(page, "It's too high");
-  await line(page, "You're right.");
-  await speak(page, "Let's try again");
-  await line(page, "This post is too high. Water can't go up! Make it lower.");
-  await until(page, "the too-high post is lit", (st, id) => st.beacons.includes(id), post);
-
-  // The post's panel: one notch lower, and the water flows into the bucket.
-  await at(page, post);
-  await page.keyboard.press("KeyE");
-  await until(page, "the post's panel", (st) => st.mode === "pipe" && st.chapterThree.pipe?.kind === "edit");
-  await expect(page.getByTestId("joint-panel")).toBeVisible();
-  await page.getByTestId("joint-lower").click();
-  await until(page, "lowered and flowing", (st) => st.chapterThree.overflows.length === 0 && (st.chapterThree.fills[st.chapterThree.containers.find((c) => c.type === "bucket")!.id] ?? 0) > 0);
-  await page.getByTestId("joint-done").click();
   await hook(page, "settleWater");
   await until(page, "it works", (st) => st.line?.en === "Look! It works!");
   await page.keyboard.press("KeyE");
@@ -264,11 +260,20 @@ test("Day 8: the pipe to camp, save and resume, a full tank, boiling water, and 
   await answer(page, "sleep");
   await until(page, "Chapter 3 card", (st) => st.screen === "dayEnd" && st.sleptDay === 8);
   await expect(page.getByRole("heading", { name: /Chapter 3 complete!/ })).toBeVisible();
-  await expect(page.getByTestId("next-chapter")).toContainText("Keep playing");
+  await expect(page.getByTestId("next-chapter")).toContainText("Finale: Discover");
+  const island = await state(page);
   await fast(page, true);
   await page.getByTestId("next-chapter").click();
-  await until(page, "Chapter 3 leads to Day 9 free play", (st) => st.day === 9 && st.freePlay && st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt);
-  expect(await state(page)).toMatchObject({ enteredCave: false, cliffOpen: false, rescued: false, step: null });
+  // The story continues into the Finale on the same island (no preset).
+  // Fast mode moves through the morning quickly: wait for the Finale itself, answering the torch question if it is open.
+  await until(page, "Finale: Discover morning", (st) => st.day === -2 && (st.prompt?.question === "Can you make a torch?" || (st.mode === "explore" && st.step === "torch" && !st.line)));
+  if ((await state(page)).prompt) await tap(page, "yesICan");
+  await until(page, "Finale: Discover, exploring", (st) => st.day === -2 && st.step === "torch" && st.mode === "explore" && !st.line && !st.prompt);
+  const finale = await state(page);
+  expect(finale).toMatchObject({ freePlay: false, enteredCave: false, rescued: false });
+  expect(finale.buildings.map((b) => b.id).sort()).toEqual(island.buildings.map((b) => b.id).sort());
+  expect(finale.chapterThree.water.pipes.length).toBe(island.chapterThree.water.pipes.length);
+  expect(tankOf(finale)?.water).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
@@ -277,7 +282,8 @@ test("free play: a gap and a reconnection, turning the end, carrying the tank wi
   await hook(page, "setMic", false);
   await fast(page, false);
   await hook(page, "startDay", 9);
-  await line(page, "Good morning! Our tank has water. Boil it before you drink!");
+  // Day 9 is post-rescue free play, and Kai says so.
+  await line(page, "We're back on our island! This is free play. Let's explore!");
   await until(page, "Day 9 free play", (s) => s.day === 9 && s.freePlay && s.screen === "game" && s.mode === "explore" && !s.line && !s.prompt);
   let s = await state(page);
   const tank = tankOf(s)!;
@@ -349,7 +355,9 @@ test("free play: a gap and a reconnection, turning the end, carrying the tank wi
   await answer(page, "sleep");
   await until(page, "Day 10 remains in free play", (st) => st.day === 10 && st.freePlay && st.screen === "game" && st.mode === "explore" && !st.line && !st.prompt, undefined, 60_000);
   s = await state(page);
-  expect(s).toMatchObject({ enteredCave: false, cliffOpen: false, rescued: false, step: null });
+  // Still free play the next day: no Finale and no second rescue.
+  expect(s).toMatchObject({ rescued: true, step: null });
+  expect(s.screen).toBe("game");
   expect(s.chapterThree.water.pipes.length).toBe(5);
   expect(s.chapterThree.wet.length).toBeGreaterThan(0);
   expect(errors).toEqual([]);

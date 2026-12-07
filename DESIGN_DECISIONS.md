@@ -1,5 +1,174 @@
 # Design Decisions
 
+## 2026-12-07 — Playtest fixes and story completion (frozen design)
+
+The user supplied a 17-item playtest brief and asked Claude to accept, reject
+or modify it. All items are accepted; the modifications and the details that
+were open in the brief are fixed here so that the implementation works against
+one design.
+
+**Speech and input (brief items 2–4, 12).**
+
+- The game never speaks a speech target automatically: not when a prompt
+  opens (`readSentence` no longer plays) and not after misses (the
+  fire-and-forget `readSentences` after the second miss is removed). The
+  manual speaker button stays. NPC lines and questions are still voiced.
+- TTS and the microphone never overlap. Starting to record stops any game
+  speech first and waits until it has ended; the speaker button is disabled
+  while recording. Every recognition session has a token; results, errors and
+  end events from a session that is not the current one, or that arrive while
+  game speech is playing, are discarded.
+- **A genuine attempt** is a final recognition result whose top hypothesis
+  contains at least one word (a run of letters) and does not match. Only
+  those count toward the tap-choice fallback. Silence, no-speech, aborted,
+  cancelled, network and other recognition errors, empty or letter-free
+  results and stale callbacks never count. There is no minimum recording
+  time. Permission and hardware errors keep the existing
+  microphone-unavailable handling.
+- While recording, a large **Cancel** button (also Escape) stops recognition
+  and returns the prompt to ready with no miss counted. Prompts that the
+  player opened from an interaction (the existing `cancellable` prompts) also
+  get a visible **Close** button (Escape when not recording); closing
+  resolves as a cancel, so nothing is consumed or completed. Mandatory story
+  prompts have Cancel but no Close. Keyboard, mouse and touch all work.
+- **Movement:** entering any non-exploration mode (busy, prompt, talk,
+  carrying transitions, cutscene) and window blur/visibility change clear all
+  held movement keys and the touch joystick. A key held across a busy period
+  does not move the player afterwards; movement needs a new keydown or a new
+  joystick touch. `pointercancel`/`lostpointercapture` release the joystick.
+
+**Chapters 1–2 (items 5, 7–11).**
+
+- The z-fighting object near Kai at the start is identified from renders and
+  its geometry separated (offset or remove the coplanar faces); no global
+  polygon-offset hacks.
+- **Sleeping in the tent:** when a tent exists, bedtime walks the player to
+  the tent entrance (computed from the tent's position and rotation), the
+  existing fade covers the move inside, and the sleeping pose lies inside the
+  tent along its long axis, clear of the canvas and terrain. In the morning
+  the player stands just outside the entrance facing out. Collision is
+  bypassed only for the scripted move. Without a tent, the campfire sleep is
+  unchanged.
+- **Cove discovery moves to Day 4 morning.** Day 3 ends with sleep and the
+  Chapter 1 card, with no mention of boxes. Day 4 morning: Kai sees the boxes
+  ("Look! Boxes from the ship!"), the existing cove camera shot plays, Kai
+  says the tide is low and we can walk there, then the Day 4 objectives
+  begin. "Remember the boxes we saw?" is replaced.
+- **Day 4 boxes.** Player-facing names are **the small box** (the
+  half-buried `COVE_CRATE`) and **the big box** (`SEA_CHEST`). The speech
+  sentences "Open the box." and "Carry the box." stay. Objectives read "Open
+  the small box." and "Carry the big box to camp." Only the object of the
+  current objective gets the beacon/highlight. The small box is visually
+  smaller, lighter wood and half buried; the big box is a dark, banded sea
+  chest. The big box cannot be lifted until the small box is open; Kai says
+  "Let's open the small box first." Delivery at camp sets the delivered fact
+  once; a delivered big box (the storage box) never offers "Carry" again.
+  Saves where the chest was delivered but the crate is unopened can still
+  open the crate; the objective list resolves from facts in any order.
+- **Bamboo:** every harvestable stalk needed for the rack (9 poles) must be
+  reachable on foot. Harvestable bamboo is visually marked (cut-ready tint or
+  ribbon tie) and decorative bamboo is not interactable-looking. Fixes go in
+  the walkable/collision data and node positions, not in teleports.
+- **Modular construction sites** (rain catcher and any other site with the
+  same fault) show a footprint immediately on placement: corner post markers
+  and translucent ghosts of missing parts, ground-aligned on uneven sand.
+  Ghosts are replaced by real parts as they are installed and all markers go
+  when the structure is complete. Markers must stay within the draw-call
+  budget (merged or instanced; clifftop already ~118/120).
+
+**Chapter 3, Finale and saves (items 13–15).**
+
+- **Day 7 bucket test** uses only the intake that feeds Kai's bucket; the
+  other stream stays visible but is non-interactive on Day 7. The correct
+  intake is highlighted. The bucket is fixed (cannot be moved or carried on
+  Day 7) at a spot reachable from that intake with the default pipe height
+  and a short run. The default pipe piece aims at a sensible height; the
+  task is to aim the pipe at the bucket. Water reaching or missing the bucket
+  gives immediate visual feedback. Day 8 restores both intakes and full
+  editing.
+- **Finale in the story.** Order: Days 1–3, Days 4–6, Days 7–8, Finale:
+  Discover, Finale: Escape, then Day 9 free play. Finale stages stay unnumbered
+  (internal IDs −2, −1). Day 8's chapter card leads to Finale: Discover (Kai
+  links the finished water system to exploring the cave), Discover sleeps into
+  Escape, Escape ends with the existing rescue and Rescued card, whose
+  "Continue exploring" goes to Day 9 free play with the island exactly as it
+  was (no preset). A `rescued` fact keeps the rescue from triggering again
+  and marks free play as post-story; the HUD/objective says the story is
+  complete and this is free play. The debug picker and title entries stay.
+  Finale materials and tools must be obtainable on the island state a normal
+  Day 8 player has.
+- **Saves v7.** A v6 save on Day ≥ 9 without the rescue fact moves to Finale:
+  Discover morning, keeping inventory, buildings, networks and facts; Finale
+  rewards already present (radio, torch, metal) are not granted twice. Saves
+  in either Finale stage resume there. Post-rescue Day 9+ saves stay free play.
+
+**Vocabulary (item 6).** Player-facing "build" becomes "make" in objectives,
+dialogue, speech targets, hints, audio text and UI. Speech matching still
+accepts "build" as an alternative. Internal identifiers are unchanged.
+
+Rejected: nothing. Not done: fixed cameras (cancelled by the user).
+
+**Changes made while building**
+- Speech/input: the microphone's existing second press now cancels recording,
+  like the visible Cancel button and Escape. Valid interim matches still succeed;
+  only final word-bearing nonmatches count, and any recognition error invalidates
+  the session's miss. The existing three-miss fallback threshold is unchanged.
+- Confirmed TTS/STT cause: cancellation returned before native speech necessarily
+  ended; recognition opened immediately, cancelled replay continuations could
+  resume, and recognition end counted silence/abort as misses. Recording now
+  awaits both game and native speech shutdown, invalidates replay generations,
+  and guards callbacks with session tokens. New game speech cancels recording
+  before it can be accepted as a student response.
+- Confirmed pole movement cause: installation uses a short `frozenUntil` pause
+  without a mode change. Held keyboard/joystick input survived the pause and
+  resumed afterwards. Mode transitions and blocked movement frames now clear
+  intent; keyboard repeats and an old touch pointer cannot restore it. Placement
+  and pipe aiming still allow movement from fresh input.
+- Cancel and Close use text labels with optional Japanese, with a minimum
+  56-pixel button height. Close follows the existing interaction cancellation;
+  mandatory story prompts expose only recording cancellation.
+- **No save version bump (replaces "Saves v7").** The schema did not change,
+  so the Finale rule is an idempotent load-time normalization
+  (`finaleForUnrescued` in `save.ts`) applied to v6 and migrated saves; the
+  version stays 6. Rejected: a v7 key, which would have rewritten every e2e
+  fixture and made new saves unreadable to the build still live in another
+  tab. Nothing is granted, so held torch/radio/metal tick their Finale steps
+  once. The `?debug=1` gate on loading Finale saves is removed; the picker
+  itself stays debug-only. The debug "Day 9" start now means post-rescue free
+  play (rescued, cave and cliff done, torch and radio in the bag).
+- **Day 7 default height.** One long piece from the upper intake at notch 1
+  (`DAY7_NOTCH`) snaps onto the bucket and fills it; the old default (notch 2)
+  climbed and required lowering. The "too high, lower it" judgement and
+  "It's too high." therefore leave Day 7 and remain on Day 8, where Kai's test
+  and full editing apply. A placed piece that pours beside the bucket shows
+  "Missed the bucket!" over it and a toast at once. The bucket has no Move
+  option on Day 7 (only "Get water" once it holds water).
+- **Kai's lean-to roof** was the z-fighting "green striped object": six leaf
+  boxes overlapped by 5 cm with coplanar faces. Alternate leaves are now
+  raised 2.5 cm (shingled), keeping the roof closed. Rejected: narrowing the
+  leaves, which removed the shimmer but opened dark seams.
+- **Bamboo cause:** the walkable trail capsule started at x ≥ 26.8 while the
+  forest ended at 26.65, so the player met an invisible wall between the
+  thicket and the grove; every trail segment is now walkable once the thicket
+  is cut. Harvestable clumps carry a cream tie in their merged geometry.
+  Six clumps give 18 poles plus the thicket's 2 (rack needs 9).
+- **Construction sites:** rack and rain catcher sites show corner stakes, a
+  ground-following cord, and one merged translucent ghost of every missing
+  part (one extra draw call for all sites, hidden beyond `DETAIL_DISTANCE`).
+- **Storage box at camp** is never offered "Carry" again, including in free
+  play (it is the camp's storage). A big box left outside camp can still be
+  carried.
+- **Day 2 wording:** "Make a tent" (craft the kit) then "Make the tent" (put
+  it up; spoken "Make a tent."). The Japanese lines keep つくろう / たてよう apart.
+- **Free play text:** "Free play: the story is complete. Explore the island!"
+  on the objective, "Free play" on the day title, a note on the Rescued card,
+  and Kai's first Day 9 line "We're back on our island! This is free play.
+  Let's explore!" The Day 8 card's button reads "Finale: Discover →".
+- **Who built it:** Codex (via the router) did speech/input and most of
+  Chapters 1–2 before its usage limit (2026-12-07); Claude reviewed, finished
+  Chapters 1–2 and implemented Day 7, the Finale integration, saves and the
+  vocabulary change directly.
+
 ## 2026-11-29 — Story reorganization: the cave and rescue become the Finale
 
 This decision supersedes the 2026-11-28 Day 5 failed-radio ending and its

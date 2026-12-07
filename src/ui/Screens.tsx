@@ -146,13 +146,13 @@ export function TitleScreen() {
 /** What each story day achieved, for its card. */
 const DAY_DONE: Record<number, { en: string; ja: string; icon: IconId }> = {
   1: { en: "You found food, met Kai and made a fire.", ja: "たべものを みつけて、カイに あって、火を つけたね！", icon: "fire" },
-  2: { en: "You made an axe, opened the forest and built a tent.", ja: "おのを つくって、もりを ひらいて、テントを たてたね！", icon: "shelter" },
-  3: { en: "You built a bridge, found water and cooked a fish.", ja: "はしを つくって、みずを みつけて、さかなを やいたね！", icon: "grilledFish" },
+  2: { en: "You made an axe, opened the forest and made a tent.", ja: "おのを つくって、もりを ひらいて、テントを たてたね！", icon: "shelter" },
+  3: { en: "You made a bridge, found water and cooked a fish.", ja: "はしを つくって、みずを みつけて、さかなを やいたね！", icon: "grilledFish" },
   4: { en: "You found the cove and brought a big box to camp.", ja: "いりえを みつけて、おおきな はこを キャンプに はこんだね！", icon: "box" },
-  5: { en: "You cut bamboo, built a strong rack and dried a fish.", ja: "たけを きって、じょうぶな ほしだなを つくって、さかなを ほしたね！", icon: "driedFish" },
+  5: { en: "You cut bamboo, made a strong rack and dried a fish.", ja: "たけを きって、じょうぶな ほしだなを つくって、さかなを ほしたね！", icon: "driedFish" },
   6: { en: "You caught the rain and boiled safe water.", ja: "あまみずを ためて、あんぜんな みずを わかしたね！", icon: "rain" },
   7: { en: "You found the waterfall and made your first pipe.", ja: "たきを みつけて、はじめての パイプを つくったね！", icon: "waterfall" },
-  8: { en: "You built a pipe to camp. Water comes every day!", ja: "キャンプまで パイプを つくったね。 まいにち みずが くるよ！", icon: "tank" },
+  8: { en: "You made a pipe to camp. Water comes every day!", ja: "キャンプまで パイプを つくったね。 まいにち みずが くるよ！", icon: "tank" },
   [FINALE_CAVE_DAY]: { en: "You explored the cave and found an old radio.", ja: "どうくつを たんけんして、ふるい ラジオを みつけたね！", icon: "radio" }
 };
 
@@ -181,10 +181,12 @@ export function DayEndScreen() {
   const showNew = rescue || daySaid.some((id) => !dayNew.includes(id));
   const nextChapter = chapter && day < LAST_STORY_DAY ? chapter.n + 1 : null;
   const button = rescue
-    ? { en: "Keep exploring →", ja: "たんけんを つづける", id: "keep-exploring" }
+    ? { en: "Continue exploring →", ja: "しまの たんけんを つづける", id: "keep-exploring" }
     : nextChapter
       ? { en: `Chapter ${nextChapter} →`, ja: `だい${nextChapter}しょうへ`, id: "next-chapter" }
-      : chapter
+      : chapter && isFinaleDay(nextDayId)
+        ? { en: `${next.en} →`, ja: `${next.ja}へ`, id: "next-chapter" }
+        : chapter
         ? { en: "Keep playing →", ja: "あそびを つづける", id: "next-chapter" }
         : isFinaleDay(nextDayId)
           ? { en: `${next.en} →`, ja: `${next.ja}へ`, id: "next-day" }
@@ -216,6 +218,12 @@ export function DayEndScreen() {
             </li>
           ))}
         </ul>
+        {rescue && (
+          <p className="next-day" data-testid="free-play-note">
+            The story is complete. Free play: go back to the island and explore!
+            <Ja>おはなしは おわり。 しまに もどって じゆうに あそぼう！</Ja>
+          </p>
+        )}
         {!rescue && (
           <p className="next-day">
             {`Next: ${next.steps.length ? next.en : `Day ${nextDayId}`}`}
@@ -238,8 +246,8 @@ export function DayTitle() {
   const n = useGame((s) => s.dayTitle);
   if (n === null) return null;
   const def = dayDef(n);
-  const [label, name] = def.steps.length ? splitTitle(def.en) : [`Day ${n}`, "Explore the island!"];
-  const ja = def.steps.length ? def.ja : "じゆうに たんけん";
+  const [label, name] = def.steps.length ? splitTitle(def.en) : [`Day ${n}`, "Free play"];
+  const ja = def.steps.length ? def.ja : "じゆうに あそぼう";
   return (
     <div className="day-title" data-testid="day-title" key={n}>
       <div>

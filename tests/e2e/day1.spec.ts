@@ -138,7 +138,7 @@ test("mic-free: tapping the sentences gives the same progress; a wrong tap costs
   expect(errors).toEqual([]);
 });
 
-test("speech help ladder: try again, the sentence is read again, then the choices open", async ({ page }) => {
+test("speech help ladder: three genuine misses open the choices", async ({ page }) => {
   await boot(page);
   await startGame(page, "speak");
   await goTo(page, await firstNode(page, "wood"));
@@ -237,6 +237,50 @@ test("fainting: you wake up with full health and keep everything", async ({ page
   const s = await state(page);
   expect(s.stats.hp).toBe(100);
   expect(s.bag.wood).toBe(1);
+});
+
+test("held movement across a busy action needs a fresh key press", async ({ page }) => {
+  await boot(page);
+  await startGame(page, "tap");
+  await hook(page, "teleport", 1, 6, Math.PI);
+  const before = (await state(page)).player;
+  await page.keyboard.down("KeyW");
+  await waitFor(page, (s, p) => Math.hypot(s.player.x - p.x, s.player.z - p.z) > 0.1, 20_000, before);
+  await hook(page, "setStats", { hp: 0.4, food: 0 });
+  await waitFor(page, (s) => s.mode === "busy");
+  await waitFor(page, (s) => s.mode === "explore", 30_000);
+  const ready = await state(page);
+  // Repeat events from the still-held key must not revive cleared input.
+  await page.keyboard.down("KeyW");
+  // timed-mechanic: observe several movement frames after the busy period.
+  await waitFor(page, (s, t) => s.time > t + 0.5, 20_000, ready.time);
+  const stopped = (await state(page)).player;
+  expect(Math.hypot(stopped.x - ready.player.x, stopped.z - ready.player.z)).toBeLessThan(0.01);
+  await page.keyboard.up("KeyW");
+  await page.keyboard.down("KeyW");
+  await waitFor(page, (s, p) => Math.hypot(s.player.x - p.x, s.player.z - p.z) > 0.1, 20_000, stopped);
+  await page.keyboard.up("KeyW");
+});
+
+test("short actions clear held movement even without a mode change", async ({ page }) => {
+  await boot(page);
+  await startGame(page, "tap");
+  await goTo(page, await firstNode(page, "wood"));
+  await page.keyboard.press("KeyE");
+  await tap(page, "getWood");
+  await waitFor(page, (s) => s.mode === "explore" && s.player.speed === 0);
+  await goTo(page, await firstNode(page, "wood"));
+  await page.keyboard.down("KeyW");
+  await page.keyboard.press("KeyE");
+  await waitFor(page, (s) => s.bag.wood === 2);
+  const gathered = await state(page);
+  expect(gathered.mode).toBe("explore");
+  expect(gathered.prompt).toBeNull();
+  // timed-mechanic: the pickup freezes movement for 0.45 seconds; observe beyond it.
+  await waitFor(page, (s, t) => s.time > t + 0.8, 20_000, gathered.time);
+  const after = (await state(page)).player;
+  expect(Math.hypot(after.x - gathered.player.x, after.z - gathered.player.z)).toBeLessThan(0.01);
+  await page.keyboard.up("KeyW");
 });
 
 test("a building cannot be put in the sea", async ({ page }) => {

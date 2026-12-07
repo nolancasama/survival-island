@@ -13,7 +13,7 @@ export interface SiState {
   said: string[];
   unlocked: string[];
   crafted: string[];
-  buildings: Array<{ id: string; type: string; x: number; z: number; lit?: boolean; built?: boolean }>;
+  buildings: Array<{ id: string; type: string; x: number; z: number; rot: number; lit?: boolean; built?: boolean }>;
   metKai: boolean;
   kai: { need?: string; canFire?: boolean; canAxe?: boolean; canTorch?: boolean; want?: string; have?: string; escapeMorning?: boolean };
   ate: number;

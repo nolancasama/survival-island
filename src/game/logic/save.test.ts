@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadSaveText, parseSave, serialize, type SaveData } from "./save";
+import { finaleForUnrescued, loadSaveText, parseSave, serialize, type SaveData } from "./save";
 import { FINALE_CAVE_DAY, FINALE_ESCAPE_DAY, START_QUEST } from "./quest";
 import { START_STATS } from "./stats";
 
@@ -202,9 +202,10 @@ describe("save", () => {
         { id: "tank", type: "tank", x: 3, z: 8, rot: 0, water: 12 }
       ]
     };
-    expect(loadSaveText(null, JSON.stringify(old))).toEqual({
+    // An unrescued island past Day 8 then continues in the Finale (tested on its own below).
+    expect(loadSaveText(null, JSON.stringify(old))).toEqual(finaleForUnrescued({
       ...old, v: 6, quest: { ...old.quest, day: newDay }, sleptDay: newSleptDay, boiledDay: newBoiledDay
-    });
+    } as SaveData));
   });
 
   it("round-trips a water network, the tank carry and Kai on the shelf", () => {
@@ -216,6 +217,33 @@ describe("save", () => {
     s.buildings.push({ id: "bk", type: "bucket", x: -49, z: -9.6, rot: 0, water: 2 });
     expect(parseSave(serialize(s))).toEqual(s);
     expect(parseSave(JSON.stringify({ ...s, kai: { ...s.kai, seen: "moon" } }))).toBeNull();
+  });
+
+  it("moves an unrescued Day 9+ save to the Finale: Discover morning with its island and no extra items", () => {
+    const s = sample();
+    s.quest = { day: 10, done: [], complete: false };
+    s.sleptDay = 9;
+    s.bag = { torch: 1, radio: 1, metal: 2, pole: 3 };
+    s.buildings.push({ id: "tank", type: "tank", x: 3, z: 4, rot: 0, water: 12 });
+    s.water = { joints: [{ id: "j1", x: -42.5, z: -4.3, notch: 2 }], pipes: [{ id: "p2", from: "i:lower", to: "j1", kind: "short" }], next: 3 };
+    s.caveBoxOpened = true;
+    s.kaiStage = "upper";
+    const moved = loadSaveText(serialize(s))!;
+    expect(moved).toMatchObject({ v: 6, quest: { day: FINALE_CAVE_DAY, done: [], complete: false }, sleptDay: 8, kaiStage: "camp", rescued: false, caveBoxOpened: true });
+    expect(moved.bag).toEqual(s.bag);
+    expect(moved.buildings).toEqual(s.buildings);
+    expect(moved.water).toEqual(s.water);
+    // Idempotent: loading the moved save again keeps it in the Finale.
+    expect(loadSaveText(serialize(moved))).toEqual(moved);
+  });
+
+  it("keeps post-rescue free play and both Finale stages where they are", () => {
+    const free = { ...sample(), quest: { day: 9, done: [], complete: false }, sleptDay: 8, rescued: true, signalLit: true, cliffOpen: true };
+    expect(loadSaveText(serialize(free))).toEqual(free);
+    for (const day of [FINALE_CAVE_DAY, FINALE_ESCAPE_DAY]) {
+      const finale = { ...sample(), quest: { day, done: [], complete: false }, sleptDay: day === FINALE_ESCAPE_DAY ? FINALE_CAVE_DAY : 8 };
+      expect(loadSaveText(serialize(finale))?.quest.day).toBe(day);
+    }
   });
 
   it("prefers a valid v6 save over an older key", () => {

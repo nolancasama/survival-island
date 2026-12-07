@@ -156,7 +156,8 @@ export const TANK_DAY = 8;
 export const LAST_STORY_DAY = TANK_DAY;
 export const FIRST_FREE_DAY = LAST_STORY_DAY + 1;
 
-// The developer-only days are outside the sequence of numbered days.
+// The Finale follows the last numbered story day but stays unnumbered, so
+// chapters can be inserted before it. Free play (Day 9+) follows the rescue.
 export const FINALE_CAVE_DAY = -2;
 export const FINALE_ESCAPE_DAY = -1;
 export const RADIO_DAY = FINALE_ESCAPE_DAY;
@@ -178,11 +179,11 @@ export const DAYS: DayDef[] = [
     { id: "leaves", en: "Get leaves", ja: "はっぱを あつめよう", goal: goal("leaves", "shelter"), done: counted("leaves", "shelter") },
     { id: "wood", en: "Get wood", ja: "木を あつめよう", goal: goal("wood", "shelter"), done: counted("wood", "shelter") },
     { id: "shelter", en: "Make a tent", ja: "テントを つくろう", done: made("shelter") },
-    { id: "build", en: "Build the tent", ja: "テントを たてよう", done: f => f.builtShelters > 0 },
+    { id: "build", en: "Make the tent", ja: "テントを たてよう", done: f => f.builtShelters > 0 },
     { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(2) }
   ] },
   { day: 3, en: "Day 3: Explore", ja: "3にちめ: たんけんしよう", steps: [
-    { id: "bridge", en: "Build the bridge", ja: "はしを つくろう", done: f => f.bridgeBuilt },
+    { id: "bridge", en: "Make the bridge", ja: "はしを つくろう", done: f => f.bridgeBuilt },
     { id: "container", en: "Make a cup", ja: "カップを つくろう", done: made("container") },
     { id: "water", en: "Get water", ja: "みずを くもう", done: f => f.gotWater > 0 },
     // Safe water: all collected water is boiled before drinking (2026-11-23).
@@ -214,10 +215,10 @@ export const DAYS: DayDef[] = [
   { day: CHAPTER_TWO_FIRST_DAY, en: "Day 4: Shipwreck Cove", ja: "4にちめ: なんぱせんの いりえ", steps: [
     { id: "cove", en: "Go to the cove", ja: "いりえへ いこう", done: f => !!f.reachedCove },
     { id: "askKai", en: "Ask Kai about things", ja: "カイに きこう", done: f => !!f.askedKai },
-    { id: "coveBox", en: "Open the box", ja: "はこを あけよう", done: f => !!f.coveBoxOpened },
+    { id: "coveBox", en: "Open the small box.", ja: "ちいさな はこを あけよう", done: f => !!f.coveBoxOpened },
     { id: "canvas", en: "Get canvas", ja: "ぬのを あつめよう", goal: fixedGoal("canvas", CANVAS_GOAL.normal, CANVAS_GOAL.classroom),
       done: countedFixed("canvas", CANVAS_GOAL.normal, CANVAS_GOAL.classroom, f => !!f.catcherBuilt) },
-    { id: "carryBox", en: "Bring the big box to camp", ja: "おおきな はこを キャンプへ はこぼう", done: f => !!f.storageAtCamp },
+    { id: "carryBox", en: "Carry the big box to camp.", ja: "おおきな はこを キャンプへ はこぼう", done: f => !!f.storageAtCamp },
     { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(CHAPTER_TWO_FIRST_DAY) }
   ] },
   { day: GROVE_DAY, en: "Day 5: Bamboo Grove", ja: "5にちめ: たけの はやし", steps: [
@@ -225,7 +226,7 @@ export const DAYS: DayDef[] = [
     { id: "poles", en: "Get bamboo poles", ja: "たけの ぼうを あつめよう", goal: fixedGoal("pole", RACK_POLES, RACK_POLES),
       done: countedFixed("pole", RACK_POLES, RACK_POLES, f => !!f.rackStable) },
     { id: "rackSite", en: "Put the rack down", ja: "ほしだなを おこう", done: f => !!f.rackPlaced },
-    { id: "rackFrame", en: "Build the rack", ja: "ほしだなを くみたてよう", done: f => !!f.rackFrame },
+    { id: "rackFrame", en: "Make the rack", ja: "ほしだなを くみたてよう", done: f => !!f.rackFrame },
     { id: "rackStrong", en: "Make it strong", ja: "じょうぶに しよう", done: f => !!f.rackStable },
     { id: "dryFish", en: "Dry a fish", ja: "さかなを ほそう", done: f => (f.fishDried ?? 0) > 0 },
     { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(GROVE_DAY) }
@@ -235,7 +236,7 @@ export const DAYS: DayDef[] = [
       done: countedFixed("pole", CATCHER_POLES, CATCHER_POLES, f => !!f.catcherBuilt) },
     { id: "barrel", en: "Bring the barrel to camp", ja: "たるを キャンプへ はこぼう", done: f => !!f.barrelAtCamp },
     { id: "catcherSite", en: "Put the rain catcher down", ja: "あまみず あつめを おこう", done: f => !!f.catcherPlaced },
-    { id: "catcherBuilt", en: "Build the rain catcher", ja: "あまみず あつめを つくろう", done: f => !!f.catcherBuilt },
+    { id: "catcherBuilt", en: "Make the rain catcher", ja: "あまみず あつめを つくろう", done: f => !!f.catcherBuilt },
     { id: "catchRain", en: "Catch the rain", ja: "あまみずを ためよう", done: f => (f.rainCaught ?? 0) > 0 },
     { id: "boilRain", en: "Boil the water", ja: "みずを わかそう", done: f => (f.boiledDay ?? 0) >= RAIN_DAY },
     { id: "sleep", en: "Sleep", ja: "ねむろう", done: sleep(RAIN_DAY) }
@@ -275,7 +276,7 @@ export interface QuestState {
   complete: boolean;
 }
 export const START_QUEST: QuestState = { day: 1, done: [], complete: false };
-const freeDay = (day: number): DayDef => ({ day, en: "Free time: explore the island!", ja: "じゆうに しまを たんけんしよう！", steps: [] });
+const freeDay = (day: number): DayDef => ({ day, en: "Free play: the story is complete. Explore the island!", ja: "じゆうに あそぼう: おはなしは おわり。 しまを たんけんしよう！", steps: [] });
 export function dayDef(day: number): DayDef {
   return DAYS.find((d) => d.day === day) ?? freeDay(day);
 }
@@ -320,7 +321,9 @@ export function readyToSleep(q: QuestState): boolean {
   return steps.some((s) => s.id === "sleep") && steps.filter((s) => s.id !== "sleep").every((s) => q.done.includes(s.id));
 }
 
+/** Days 1–8, then the unnumbered Finale (Discover, Escape), then free play from Day 9. */
 export function nextDayNumber(day: number): number {
+  if (day === LAST_STORY_DAY) return FINALE_CAVE_DAY;
   if (day === FINALE_CAVE_DAY) return FINALE_ESCAPE_DAY;
   if (day === FINALE_ESCAPE_DAY) return FIRST_FREE_DAY;
   return day + 1;

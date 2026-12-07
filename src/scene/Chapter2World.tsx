@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -9,7 +9,7 @@ import {
   CAMP_SIGN, COVE, COVE_BARREL, COVE_CRATE, COVE_HULL, COVE_MAST, COVE_SIGN, DETAIL_DISTANCE, GROVE_GATE, GROVE_SIGN, SEA_CHEST, TIDE_WATER
 } from "../game/world/chapter2";
 import {
-  BARREL, CATCHER, CATCHER_CORNERS, CATCHER_SOCKETS, LASH_HEIGHTS, RACK, RACK_SOCKETS, START_HEIGHTS, rackStable, rackSway, toWorld,
+  BARREL, CATCHER, CATCHER_CORNERS, CATCHER_SOCKETS, LASH_HEIGHTS, RACK, RACK_SOCKETS, START_HEIGHTS, catcherBuilt, rackStable, rackSway, toWorld,
   type Socket
 } from "../game/logic/structures";
 import { flowOf } from "../game/flow/chapter2";
@@ -113,11 +113,11 @@ function Cove() {
     coveDebrisGeometry(),
     placed(coveMastGeometry(), COVE_MAST.x, groundY(COVE_MAST.x, COVE_MAST.z), COVE_MAST.z, COVE_MAST.rot),
     placed(buriedSandGeometry(), COVE_CRATE.x, crateY, COVE_CRATE.z, COVE_CRATE.rot),
-    placed(crateBodyGeometry().translate(0, -0.3, 0), COVE_CRATE.x, crateY, COVE_CRATE.z, COVE_CRATE.rot),
+    placed(crateBodyGeometry().scale(0.78, 0.78, 0.78).translate(0, -0.3, 0), COVE_CRATE.x, crateY, COVE_CRATE.z, COVE_CRATE.rot),
     signPost(0),
     signPost(1)
   ]), [crateY]);
-  const crateLid = useMemo(crateLidGeometry, []);
+  const crateLid = useMemo(() => crateLidGeometry().scale(0.78, 0.78, 0.78), []);
   const chest = useMemo(seaChestGeometry, []);
   const barrel = useMemo(barrelGeometry, []);
   const camera = useThree((st) => st.camera);
@@ -144,7 +144,7 @@ function Cove() {
       const t = g.coveBoxOpened ? (rt.coveBoxOpenT0 < 0 ? 1 : smooth((rt.time - rt.coveBoxOpenT0) / 0.7)) : 0;
       lid.current.rotation.x = -1.9 * t;
     }
-    if (chestMesh.current) chestMesh.current.visible = !g.chestTaken && g.carry !== "chest";
+    if (chestMesh.current) chestMesh.current.visible = !g.chestTaken && !g.buildings.some((b) => b.type === "storage") && g.carry !== "chest";
     if (barrelMesh.current) barrelMesh.current.visible = !g.barrelTaken && g.carry !== "barrel";
     const w = tide.current;
     if (w) {
@@ -161,7 +161,7 @@ function Cove() {
       <mesh geometry={scenery} material={occluderMat} userData={{ cameraCollider: true }} />
       <group ref={props}>
         <group position={[COVE_CRATE.x, crateY, COVE_CRATE.z]} rotation={[0, COVE_CRATE.rot, 0]}>
-          <group ref={lid} position={[0, 0.48, -0.53]} rotation={[coveBoxOpened ? -1.9 : 0, 0, 0]}>
+          <group ref={lid} position={[0, 0.78 * 0.78 - 0.3, -0.53 * 0.78]} rotation={[coveBoxOpened ? -1.9 : 0, 0, 0]}>
             <mesh geometry={crateLid} material={flatMat} />
           </group>
         </group>
@@ -235,14 +235,54 @@ function Grove() {
 // ------------------------------------------------------------------ structures
 
 /** A structure's filled sockets as bamboo poles with rope lashings, added to a builder. */
-function addParts(b: PartBuilder, sockets: readonly Socket[], parts: readonly string[], skip: (s: Socket) => boolean = () => false) {
+function addParts(b: PartBuilder, sockets: readonly Socket[], parts: readonly string[], skip: (s: Socket) => boolean = () => false, site?: PlacedBuilding) {
   for (const s of sockets) {
     if (!parts.includes(s.id) || skip(s)) continue;
     const r = s.kind === "leg" || s.kind === "post" ? 0.05 : 0.04;
-    bambooPole(b, s.a, s.b, r);
+    // Keep the frame level but let every foot meet its own patch of sand.
+    const a = site && (s.kind === "leg" || s.kind === "post")
+      ? [s.a[0], siteGroundY(site, s.a[0], s.a[2]), s.a[2]] as const : s.a;
+    bambooPole(b, a, s.b, r);
     // A rope lashing where a bar or brace meets the frame.
     if (s.kind !== "leg" && s.kind !== "post") {
       for (const e of [s.a, s.b]) b.sphere(0.06, e[0], e[1], e[2], "#c9a464", [1, 0.8, 1], 6);
+    }
+  }
+}
+
+/** Local height of the sand, including the site's rotation. */
+function siteGroundY(site: PlacedBuilding, x: number, z: number): number {
+  const p = toWorld(site, x, z);
+  return groundY(p.x, p.z) - groundY(site.x, site.z);
+}
+
+function siteIncomplete(site: PlacedBuilding): boolean {
+  const parts = site.parts ?? [];
+  return site.type === "rack" ? !rackStable(parts) : site.type === "catcher" && !catcherBuilt(parts);
+}
+
+/** Stakes and a ground-following cord share the real structure's draw call. */
+function addSiteMarkers(builder: PartBuilder, site: PlacedBuilding) {
+  if (!siteIncomplete(site)) return;
+  const hx = (site.type === "rack" ? RACK.halfLength : CATCHER.half) + 0.17;
+  const hz = (site.type === "rack" ? RACK.halfWidth : CATCHER.half) + 0.17;
+  const corners = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]] as const;
+  for (const [x, z] of corners) {
+    const y = siteGroundY(site, x, z);
+    builder.cyl(0.045, 0.055, 0.38, x, y - 0.04, z, "#e7c58c", 5);
+    builder.cyl(0.06, 0.06, 0.08, x, y + 0.25, z, "#f5e9c7", 5);
+  }
+  for (let side = 0; side < 4; side++) {
+    const a = corners[side];
+    const c = corners[(side + 1) % 4];
+    // Short segments follow uneven sand instead of cutting through it.
+    for (let i = 0; i < 8; i++) {
+      const point = (t: number): [number, number, number] => {
+        const x = a[0] + (c[0] - a[0]) * t;
+        const z = a[1] + (c[1] - a[1]) * t;
+        return [x, siteGroundY(site, x, z) + 0.045, z];
+      };
+      bambooPole(builder, point(i / 8), point((i + 1) / 8), 0.018, 1, 10);
     }
   }
 }
@@ -265,9 +305,10 @@ const FISH_SLOTS: ReadonlyArray<readonly [number, number, number]> = [
 const DRIED = new THREE.Color("#a8692f");
 
 /** The rack's frame and its hanging fish (fresh or dried) as one mesh. */
-function rackGeometry(parts: readonly string[], fish: readonly number[], fishGeo: THREE.BufferGeometry): THREE.BufferGeometry {
+function rackGeometry(site: PlacedBuilding, parts: readonly string[], fish: readonly number[], fishGeo: THREE.BufferGeometry): THREE.BufferGeometry {
   const b = new PartBuilder(0.2);
-  addParts(b, RACK_SOCKETS, parts);
+  addParts(b, RACK_SOCKETS, parts, undefined, site);
+  addSiteMarkers(b, site);
   const frame = b.build();
   const hung = fish.slice(0, FISH_SLOTS.length).map((left, i) => {
     const s = FISH_SLOTS[i];
@@ -289,7 +330,8 @@ function Rack({ b, fishGeo }: { b: PlacedBuilding; fishGeo: THREE.BufferGeometry
   const parts = b.parts ?? [];
   const fish = b.fish ?? [];
   const key = parts.join(",") + "|" + fish.map((left) => (left > 0 ? "f" : "d")).join("");
-  const geo = useMemo(() => rackGeometry(parts, fish, fishGeo), [key, fishGeo]);
+  const geo = useMemo(() => rackGeometry(b, parts, fish, fishGeo), [key, fishGeo, b.x, b.z, b.rot]);
+  useEffect(() => () => geo.dispose(), [geo]);
   const frame = useRef<THREE.Group>(null);
   useFrame(() => {
     const f = frame.current;
@@ -340,7 +382,8 @@ function Catcher({ b, waterMat }: { b: PlacedBuilding; waterMat: THREE.Material 
   // Posts, lashing knots and the canvas (both faces) as one mesh, rebuilt when a part or a corner height changes.
   const geo = useMemo(() => {
     const k = new PartBuilder(0.2);
-    addParts(k, CATCHER_SOCKETS, parts, (s) => s.kind === "canvas");
+    addParts(k, CATCHER_SOCKETS, parts, (s) => s.kind === "canvas", b);
+    addSiteMarkers(k, b);
     if (hasCanvas) {
       heights.forEach((h, i) => {
         const [x, z] = CATCHER_CORNERS[i];
@@ -357,7 +400,8 @@ function Catcher({ b, waterMat }: { b: PlacedBuilding; waterMat: THREE.Material 
       k.add(under, "#d3c7a3", [0, -0.004, 0], [0, 0, 0], [1, 1, 1], { flatAo: true, vary: false });
     }
     return k.build();
-  }, [key, hKey]);
+  }, [key, hKey, b.x, b.z, b.rot]);
+  useEffect(() => () => geo.dispose(), [geo]);
   const streams = useRef<Array<THREE.Mesh | null>>([]);
   const puddles = useRef<Array<THREE.Mesh | null>>([]);
 
@@ -447,9 +491,42 @@ function Structures() {
         if (b.type === "barrel") return <Barrel key={b.id} b={b} geo={barrel} waterMat={waterMat} />;
         return null;
       })}
+      <ConstructionGhosts buildings={buildings} />
       <SocketGhost />
     </group>
   );
+}
+
+/** Every unfinished site stays legible, even with no socket focused. One batch
+ * covers all missing parts, so additional construction sites add no draw calls. */
+function ConstructionGhosts({ buildings }: { buildings: readonly PlacedBuilding[] }) {
+  const sites = buildings.filter(siteIncomplete);
+  const key = sites.map((b) => [b.id, b.type, b.x, b.z, b.rot, b.parts?.join(","), b.heights?.join(",")].join(":")).join("|");
+  const geometry = useMemo(() => {
+    const pieces = sites.map((site) => {
+      const builder = new PartBuilder(0);
+      const sockets = site.type === "rack" ? RACK_SOCKETS : CATCHER_SOCKETS;
+      const missing = sockets.filter((s) => !site.parts?.includes(s.id)).map((s) => s.id);
+      addParts(builder, sockets, missing, (s) => s.kind === "canvas", site);
+      if (site.type === "catcher" && missing.includes("canvas")) {
+        builder.add(canvasGeometry(site.heights ?? START_HEIGHTS), "#ffffff", [0, 0, 0]);
+      }
+      return placed(builder.build(), site.x, groundY(site.x, site.z), site.z, site.rot);
+    });
+    return pieces.length ? merged(pieces) : new THREE.BufferGeometry();
+  }, [key]);
+  const material = useMemo(() => new THREE.MeshBasicMaterial({
+    color: "#87d8b3", transparent: true, opacity: 0.28, depthWrite: false,
+    side: THREE.DoubleSide, forceSinglePass: true
+  }), []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => material.dispose(), [material]);
+  const mesh = useRef<THREE.Mesh>(null);
+  const camera = useThree((st) => st.camera);
+  useFrame(() => {
+    if (mesh.current) mesh.current.visible = sites.some((site) => Math.hypot(camera.position.x - site.x, camera.position.z - site.z) < DETAIL_DISTANCE);
+  });
+  return <mesh ref={mesh} geometry={geometry} material={material} visible={sites.length > 0} />;
 }
 
 /** A see-through pole (or canvas) where the focused socket's part will go. */

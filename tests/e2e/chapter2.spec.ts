@@ -1,5 +1,24 @@
 import { expect, test, type Page } from "@playwright/test";
 import { boot, goTo, hook, state, tap, waitFor, type SiState } from "./helpers";
+import { mkdir } from "node:fs/promises";
+import { registerBambooWalkingTest } from "./bamboo-walking";
+
+registerBambooWalkingTest();
+
+test("starting-area evidence: Kai's green roof at three angles", async ({ page }) => {
+  await boot(page);
+  await hook(page, "showWorld");
+  await hook(page, "setClock", 0.1);
+  await hook(page, "goto", -12, 4, -16, 0.2);
+  await mkdir(".tmp/shots/playtest", { recursive: true });
+  const phase = process.env.PLAYTEST_BEFORE === "1" ? "before" : "after";
+  for (const [i, pos] of [{ x: -12, y: 3.4, z: 5 }, { x: -20, y: 3, z: 3 }, { x: -15, y: 4.5, z: -4 }].entries()) {
+    await hook(page, "setCameraShot", pos, { x: -16, y: 1, z: 0.2 });
+    const time = (await state(page)).time;
+    await waitFor(page, (s, t) => s.time > t + 0.25, 20_000, time);
+    await page.screenshot({ path: `.tmp/shots/playtest/start-${phase}-${i + 1}.png` });
+  }
+});
 
 /** Missing setup is a harness error, never a product pass or failure. */
 async function precondition<T>(label: string, run: () => Promise<T>): Promise<T> {
@@ -195,7 +214,7 @@ test("Day 5: the thicket, bamboo poles, the rack (too long, shaking, strong) and
   await poles(page, 9);
   expect((await state(page)).step).toBe("rackSite");
 
-  // Kai: "What do you want to make?" → "Let's build a rack."
+  // Kai: "What do you want to make?" → "Let's make a rack."
   await at(page, "kai");
   await page.keyboard.press("KeyE");
   await answer(page, "buildRack");
@@ -318,6 +337,41 @@ test("Day 6: rain, the barrel, the rain catcher test, boiling rain water and the
   await until(page, "Chapter 2 card", (s) => s.screen === "dayEnd" && s.sleptDay === 6);
   await expect(page.getByRole("heading", { name: /Chapter 2 complete!/ })).toBeVisible();
   await expect(page.getByTestId("next-chapter")).toContainText("Chapter 3");
+  expect(errors).toEqual([]);
+});
+
+test("Day 4 boxes: the big box waits for the small box; a delivered big box with an unopened small box still completes", async ({ page }) => {
+  const errors = await precondition("game boot", () => boot(page));
+  await hook(page, "setMic", false);
+  await hook(page, "startDay", 4);
+  await until(page, "Day 4 cove morning complete", (s) => s.day === 4 && s.mode === "explore" && s.chapterTwo.coveOpen && !s.line);
+  await hook(page, "setChapterTwo", { reachedCove: true, asked: ["canvas", "chest"] });
+
+  // Small box closed: the big box only gets Kai's reminder.
+  await at(page, "seaChest");
+  expect((await state(page)).focus?.kind).toBe("carry");
+  await page.keyboard.press("KeyE");
+  await until(page, "Kai: small box first", (st) => st.line?.en === "Let's open the small box first.");
+  await page.keyboard.press("KeyE");
+  await until(page, "back to exploring", idle);
+  expect((await state(page)).chapterTwo.carry).toBeNull();
+
+  // An older save: the big box is already at camp, the small box still closed.
+  const s = await state(page);
+  const tent = s.buildings.find((b) => b.type === "shelter")!;
+  await hook(page, "setChapterTwo", { chestTaken: true });
+  await hook(page, "setBuildings", [...s.buildings, { id: "legacyStorage", type: "storage", x: tent.x + 3, z: tent.z + 2, rot: 0 }]);
+  await hook(page, "goTo", "legacyStorage");
+  await page.waitForTimeout(300); // timed-mechanic: let focus selection run a few frames
+  expect((await state(page)).focus?.kind ?? null).not.toBe("carry");
+
+  await at(page, "coveCrate");
+  await page.keyboard.press("KeyE");
+  await answer(page, "openBox");
+  await until(page, "small box opened after delivery", (st) => st.chapterTwo.coveBoxOpened && st.mode === "explore" && !st.prompt);
+  const after = await state(page);
+  expect(after.quest.done).toEqual(expect.arrayContaining(["coveBox", "carryBox"]));
+  expect(after.buildings.filter((b) => b.type === "storage")).toHaveLength(1);
   expect(errors).toEqual([]);
 });
 

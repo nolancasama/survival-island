@@ -264,8 +264,7 @@ export function clampToWalkable(x: number, z: number, r = 0, gates: WorldGates =
     candidates.push(clampCove(x, z, r));
   }
   if (gates.pathCleared && gates.groveOpen) {
-    const last = GROVE_TRAIL.length - 1;
-    capsule(GROVE_TRAIL[last - 1], GROVE_TRAIL[last], GROVE_TRAIL_R);
+    for (let i = 1; i < GROVE_TRAIL.length; i++) capsule(GROVE_TRAIL[i - 1], GROVE_TRAIL[i], GROVE_TRAIL_R);
     candidates.push(clampEllipse(x, z, r, GROVE.x, GROVE.z, GROVE.rx, GROVE.rz));
   }
   if (gates.pathCleared) {

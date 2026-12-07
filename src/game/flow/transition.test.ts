@@ -26,3 +26,18 @@ it.each([0, 1] as const)("changes to pose %i only after full black, then reveals
   await vi.runAllTimersAsync();
   await done;
 });
+
+it("moves the tent sleeper only once the fade fully covers the scene", async () => {
+  const moveInside = vi.fn(() => { rt.player.x = 4; });
+  rt.player.x = 2;
+  const done = changePose(1, moveInside);
+  await vi.advanceTimersByTimeAsync(FADE_MS - 1);
+  expect(moveInside).not.toHaveBeenCalled();
+  expect(rt.player.x).toBe(2);
+  await vi.advanceTimersByTimeAsync(51);
+  expect(moveInside).toHaveBeenCalledOnce();
+  expect(rt.player.x).toBe(4);
+  expect(rt.player.lying).toBe(1);
+  await vi.runAllTimersAsync();
+  await done;
+});

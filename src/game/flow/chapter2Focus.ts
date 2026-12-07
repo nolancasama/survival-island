@@ -8,6 +8,8 @@ import {
   CATCHER, CATCHER_CORNERS, CATCHER_SOCKETS, RACK_SOCKETS, catcherBuilt, openSockets, rackFrameComplete, rackSlots, rackStable, socketMiddle, toWorld, type Socket
 } from "../logic/structures";
 import type { PlacedBuilding } from "../world/placement";
+// Cyclic with chapter2.ts, but used only at call time.
+import { nearCamp } from "./chapter2";
 import type { NodeKind } from "../types";
 
 /**
@@ -84,19 +86,19 @@ export function chapterTwoCandidates(): Candidate[] {
   const out: Candidate[] = [];
   const p = rt.player;
   if (g.carry) {
-    const noun = g.carry === "chest" ? "the box" : `the ${g.carry}`;
+    const noun = g.carry === "chest" ? "the big box" : `the ${g.carry}`;
     out.push({ focus: { id: "putDown", kind: "putDown", verb: "Put down", noun, icon: g.carry === "chest" ? "box" : g.carry }, x: p.x, z: p.z, reach: 99 });
     return out;
   }
   // The cove's crate, the sea chest and the barrel.
   if (g.coveOpen) {
     if (!g.coveBoxOpened) {
-      out.push({ focus: { id: COVE_CRATE.id, kind: "coveCrate", verb: "Open", noun: "the box", icon: "box" }, x: COVE_CRATE.x, z: COVE_CRATE.z, reach: INTERACT_RANGE + 0.4 });
+      out.push({ focus: { id: COVE_CRATE.id, kind: "coveCrate", verb: "Open", noun: "the small box", icon: "box" }, x: COVE_CRATE.x, z: COVE_CRATE.z, reach: INTERACT_RANGE + 0.4 });
     }
-    if (!g.chestTaken) {
+    if (!g.chestTaken && !g.buildings.some((b) => b.type === "storage")) {
       const ask = canAsk("chest", SEA_CHEST.x, SEA_CHEST.z);
       out.push({
-        focus: ask ? { id: SEA_CHEST.id, kind: "ask", verb: "Ask Kai about", noun: "this", icon: "question" } : { id: SEA_CHEST.id, kind: "carry", verb: "Carry", noun: "the box", icon: "box" },
+        focus: ask ? { id: SEA_CHEST.id, kind: "ask", verb: "Ask Kai about", noun: "the big box", icon: "question" } : { id: SEA_CHEST.id, kind: "carry", verb: "Carry", noun: "the big box", icon: "box" },
         x: SEA_CHEST.x, z: SEA_CHEST.z, reach: INTERACT_RANGE + 0.5
       });
     }
@@ -117,7 +119,8 @@ export function chapterTwoCandidates(): Candidate[] {
   }
   for (const b of g.buildings) {
     if (b.type === "storage") {
-      out.push({ focus: { id: b.id, kind: "carry", verb: "Carry", noun: "the box", icon: "box" }, x: b.x, z: b.z, reach: INTERACT_RANGE + 0.3 });
+      // Delivered (at camp) storage is home for good: no repeated "Carry".
+      if (!nearCamp(b.x, b.z, g.buildings)) out.push({ focus: { id: b.id, kind: "carry", verb: "Carry", noun: "the big box", icon: "box" }, x: b.x, z: b.z, reach: INTERACT_RANGE + 0.3 });
     } else if (b.type === "barrel") {
       out.push({ focus: { id: b.id, kind: "barrel", verb: barrelVerb(b), noun: "the barrel", icon: "barrel" }, x: b.x, z: b.z, reach: INTERACT_RANGE + 0.2 });
     } else if (b.type === "rack" || b.type === "catcher") {

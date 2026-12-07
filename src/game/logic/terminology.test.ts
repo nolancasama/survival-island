@@ -11,7 +11,8 @@ describe("tent and cup terminology", () => {
     expect(ITEMS.shelter).toMatchObject({ id: "shelter", en: "tent", ja: "テント", places: "shelter" });
     expect(ITEMS.container).toMatchObject({ id: "container", en: "cup", ja: "カップ", kind: "tool" });
     expect(PHRASES.craftShelter.en).toBe("I want to make a tent.");
-    expect(PHRASES.buildShelter.en).toBe("Build a tent.");
+    expect(PHRASES.buildShelter.en).toBe("Make a tent.");
+    for (const id of ["buildBridge", "buildRack", "buildPipe"] as const) expect(PHRASES[id].en).not.toMatch(/build/i);
     expect(PHRASES.craftContainer.en).toBe("I want to make a cup.");
     expect(DAYS[1].steps.find((step) => step.id === "shelter")).toMatchObject({ en: "Make a tent", ja: "テントを つくろう" });
     expect(DAYS[2].steps.find((step) => step.id === "container")).toMatchObject({ en: "Make a cup", ja: "カップを つくろう" });
@@ -48,6 +49,8 @@ describe("tent and cup terminology", () => {
     for (const noun of ["tent", "tents", "tent's", "tento", "ten t"]) {
       expect(matchesPhrase(`I want to make a ${noun}`, PHRASES.craftShelter), noun).toBe(true);
       expect(matchesPhrase(`build a ${noun}`, PHRASES.buildShelter), noun).toBe(true);
+      // "make" is the taught word; "build" stays accepted.
+      expect(matchesPhrase(`make a ${noun}`, PHRASES.buildShelter), noun).toBe(true);
     }
     for (const noun of ["cup", "cups", "cup's", "kappu"]) {
       expect(matchesPhrase(`I want to make a ${noun}`, PHRASES.craftContainer), noun).toBe(true);

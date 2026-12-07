@@ -253,7 +253,9 @@ async function teachRod() {
 }
 
 async function discoverMorning() {
-  await say("kai", "Good morning! Look at the cave.", "おはよう！ どうくつを みて。");
+  // The water system is done; the island's last secret is the cave.
+  await say("kai", "Good morning! We have water at camp now. Great job!", "おはよう！ キャンプに みずが あるね。 すごい！");
+  await say("kai", "Let's explore! Look at the cave.", "たんけんしよう！ どうくつを みて。");
   await say("kai", "The cave is dark.", "どうくつは くらいね。");
   const can = await ask({
     kind: "choice",
@@ -387,9 +389,9 @@ async function helpDayTwo() {
     case "build":
       if (shelter) {
         showPlaces([shelter.id]);
-        await say("kai", "Now build the tent!", "さあ、 テントを たてよう！");
+        await say("kai", "Now make the tent!", "さあ、 テントを たてよう！");
       } else {
-        await say("kai", "Put the tent down. Then build it!", "テントを おいてから、 たてよう！");
+        await say("kai", "Put the tent down. Then make it!", "テントを おいてから、 たてよう！");
       }
       return;
     default:

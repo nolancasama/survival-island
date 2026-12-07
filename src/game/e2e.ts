@@ -1,7 +1,7 @@
 import { freshGameData, getGame, setGame, type GameState } from "./store";
 import { resetRuntime, rt } from "./runtime";
 import { walkKaiRoute } from "./kaiRoute";
-import { seedChoices } from "./flow/ask";
+import { seedChoices, speak } from "./flow/ask";
 import { startChapterThree, startChapterTwo, syncStats } from "./flow/session";
 import { currentFlow, pourArrival } from "./flow/chapter3";
 import { rescue } from "./flow/escape";
@@ -70,6 +70,10 @@ export function installE2eHook(seed: number) {
     return p;
   };
   const api = {
+    /** Exercise game speech during recognition without bypassing the TTS layer. */
+    speech(text: string) {
+      void speak(text);
+    },
     state() {
       const g = getGame();
       return {

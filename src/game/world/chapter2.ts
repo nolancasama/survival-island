@@ -138,11 +138,12 @@ export function inGrove(x: number, z: number, margin: number): boolean {
   return dx * dx + dz * dz <= 1;
 }
 
-/** On the closed part of the trail, between the thicket and the clearing. */
+/** The continuous trail from the forest to the clearing (opened by the thicket). */
 export function inGroveTrail(x: number, z: number, margin: number): boolean {
-  if (x < GROVE_GATE_X - 0.4) return false;
-  const last = GROVE_TRAIL.length - 1;
-  return segmentDistance(x, z, GROVE_TRAIL[last - 1], GROVE_TRAIL[last]) <= GROVE_TRAIL_R - margin;
+  for (let i = 1; i < GROVE_TRAIL.length; i++) {
+    if (segmentDistance(x, z, GROVE_TRAIL[i - 1], GROVE_TRAIL[i]) <= GROVE_TRAIL_R - margin) return true;
+  }
+  return false;
 }
 
 /** Decorative forest trees are skipped (never rerolled) along the new trail and in the grove. */

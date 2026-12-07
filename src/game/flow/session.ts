@@ -49,7 +49,8 @@ function loadStored(): SaveData | null {
     localStorage.getItem(SAVE_KEY), localStorage.getItem(V5_SAVE_KEY), localStorage.getItem(V4_SAVE_KEY),
     localStorage.getItem(V3_SAVE_KEY), localStorage.getItem(V2_SAVE_KEY), localStorage.getItem(V1_SAVE_KEY)
   );
-  return data && isFinaleDay(data.quest.day) && !developerStoryEnabled() ? null : data;
+  // The Finale is part of the story now: its saves resume for everyone.
+  return data;
 }
 
 export function hasSaved(): boolean {

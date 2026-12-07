@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { groundY } from "./island";
 import { CLOSED_GATES, PLAYER_R, STATIC_OBSTACLES, isWalkable, overlaps, type WorldGates } from "./collision";
 import {
-  CLIMB_PATH, FORD, INTAKE_SPOTS, KAI_TANK_SPOT, KAI_UPPER, SHELF, SHELF_STREAM, STAIRS, TABLE_ROCK, TANGLE_SPOT, UPPER_POOL,
+  CLIMB_PATH, DAY7_INTAKE, DAY7_NOTCH, FORD, INTAKE_SPOTS, KAI_TANK_SPOT, KAI_UPPER, SHELF, SHELF_STREAM, STAIRS, TABLE_ROCK, TANGLE_SPOT, UPPER_POOL,
   isUpperWater, upperGroundY
 } from "./chapter3";
 import { INTAKES, inWater, pipeCheck, pipeEnv } from "./pipeWorld";
@@ -109,6 +109,31 @@ describe("Day 7: the bucket on the table rock", () => {
     expect(solveFlow(one, env).fills.bucket).toBe(1);
     const two = setNotch(one, env, joint, 0)!;
     expect(diagnose(two, env, solveFlow(two, env), "bucket").problem).toBe("tooLow");
+  });
+});
+
+describe("Day 7 guided default", () => {
+  const bucket: PlacedBuilding = { id: "bucket", type: "bucket", x: TABLE_ROCK.x, z: TABLE_ROCK.z, rot: 0, water: 0 };
+  const from = INTAKES.find((i) => i.id === DAY7_INTAKE)!;
+  const toward = Math.round((Math.atan2(TABLE_ROCK.x - from.x, TABLE_ROCK.z - from.z) / (Math.PI * 2)) * 16 + 16) % 16;
+
+  it("fills the bucket with one long piece at the default notch when aimed at it", () => {
+    const env = pipeEnv([bucket]);
+    const plan = planPiece(EMPTY_NETWORK, env, pipeCheck(chapterThreeGates, [bucket]), DAY7_INTAKE, toward, "long", DAY7_NOTCH)!;
+    expect(plan.problem).toBeNull();
+    expect(plan.snap).toEqual({ kind: "container", id: "bucket" });
+    const { net } = addPiece(EMPTY_NETWORK, plan);
+    expect(solveFlow(net, env).fills.bucket).toBeGreaterThan(0);
+  });
+
+  it("misses the bucket one direction to the side (the e2e aims there first)", () => {
+    const env = pipeEnv([bucket]);
+    const plan = planPiece(EMPTY_NETWORK, env, pipeCheck(chapterThreeGates, [bucket]), DAY7_INTAKE, (toward + 1) % 16, "long", DAY7_NOTCH)!;
+    expect(toward).toBe(5);
+    expect(plan.problem).toBeNull();
+    expect(plan.snap).toBeNull();
+    const { net } = addPiece(EMPTY_NETWORK, plan);
+    expect(["missed", "tooShort"]).toContain(diagnose(net, env, solveFlow(net, env), "bucket").problem);
   });
 });
 

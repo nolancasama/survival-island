@@ -1,5 +1,6 @@
 import { PHRASES, type PhraseId } from "../logic/english";
 import { judgeSpeech, type Judgement } from "../logic/speechMatch";
+import { isGenuineMiss } from "../logic/speechAttempt";
 import { makeRng, shuffle } from "../logic/rng";
 import { getGame, setGame, type Line, type Mode, type PromptUi, type Speaker } from "../store";
 import { recognition, HARD_ERRORS } from "../../audio/recognition";
@@ -17,8 +18,8 @@ import type { IconId } from "../../ui/icons";
  *    whichever is said or tapped is the answer.
  *
  * One press of Space / 🎤 = one bounded listening session. A valid interim
- * result is accepted at once; a session that ends without a match is a miss.
- * Miss 1: try again. Miss 2: the sentence is read aloud again. Miss 3: the
+ * result is accepted at once; only a final word-bearing wrong answer is a miss.
+ * Misses 1 and 2: try again. Miss 3: the
  * choices become tappable. Permission/hardware errors switch to tapping at once.
  */
 
@@ -30,7 +31,7 @@ export interface AskRequest {
   cancellable?: boolean;
   /** Read the question aloud when the prompt opens. */
   readQuestion?: boolean;
-  /** Read the target sentence aloud when the prompt opens (commands). */
+  /** Legacy caller hint; targets are now read only by the manual speaker. */
   readSentence?: boolean;
 }
 
@@ -39,6 +40,7 @@ interface Active {
   resolve: (id: PhraseId | null) => void;
   done: boolean;
   stopListening: (() => void) | null;
+  session: number;
   /** Mode to return to when the prompt closes. */
   back: Mode;
 }
@@ -99,24 +101,22 @@ export function ask(req: AskRequest): Promise<PhraseId | null> {
   const back: Mode = g.mode === "talk" || g.mode === "ask" ? "talk" : "explore";
   setGame({ prompt, mode: "ask", line: null, selected: null });
   return new Promise((resolve) => {
-    active = { req, resolve, done: false, stopListening: null, back };
+    active = { req, resolve, done: false, stopListening: null, session: 0, back };
     void readOpening(req, prompt.id);
   });
 }
 
 async function readOpening(req: AskRequest, id: number) {
-  if (req.readQuestion && req.question) await speak(req.question.en, req.question.by);
-  if (getGame().prompt?.id !== id) return;
-  // Mic-free: the student must read; reading the right answer aloud would give it away.
-  if (req.readSentence && req.kind === "command" && micUsable()) await readSentences(id);
+  if (getGame().prompt?.id === id && req.readQuestion && req.question) await speak(req.question.en, req.question.by);
 }
 
 async function readSentences(id: number) {
   const p = getGame().prompt;
   if (!p || p.id !== id) return;
+  const generation = tts.generation;
   update({ reading: true });
   for (const s of p.sentences) {
-    if (getGame().prompt?.id !== id) return;
+    if (getGame().prompt?.id !== id || tts.generation !== generation || getGame().prompt?.status === "listening") return;
     await speak(s.en, "self");
   }
   if (getGame().prompt?.id === id) update({ reading: false });
@@ -128,9 +128,10 @@ export async function replay() {
   if (!p || p.status === "listening") return;
   tts.cancel();
   if (p.buttons && !micUsable()) {
+    const generation = tts.generation;
     if (p.question) await speak(p.question.en, p.question.by);
     for (const c of p.choices) {
-      if (getGame().prompt?.id !== p.id) return;
+      if (getGame().prompt?.id !== p.id || tts.generation !== generation) return;
       await speak(c.en, "self");
     }
     return;
@@ -142,9 +143,11 @@ function finish(id: PhraseId | null) {
   const a = active;
   if (!a || a.done) return;
   a.done = true;
+  a.session++;
   a.stopListening?.();
   a.stopListening = null;
   active = null;
+  audio.setListening(false);
   setGame({ prompt: null, mode: a.back });
   a.resolve(id);
 }
@@ -154,6 +157,7 @@ function succeed(id: PhraseId) {
   if (!a || a.done) return;
   // One success = one action: everything after this is ignored.
   a.done = true;
+  a.session++;
   a.stopListening?.();
   a.stopListening = null;
   audio.setListening(false);
@@ -181,29 +185,34 @@ function accepted(id: PhraseId): boolean {
 }
 
 /** Space / 🎤: start one listening session (or end the current one early). */
-export function micPress() {
+export async function micPress() {
   const a = active;
   const p = getGame().prompt;
   if (!a || a.done || !p) return;
   if (p.status === "listening") {
-    a.stopListening?.();
+    cancelRecording();
     return;
   }
   if (!micUsable()) {
     update({ buttons: true });
     return;
   }
-  tts.cancel();
+  const session = ++a.session;
+  const current = () => active === a && !a.done && a.session === session && getGame().prompt?.id === p.id;
+  update({ status: "listening", heard: "", reading: false, wrongId: null });
+  await tts.cancelAndWait();
+  if (!current()) return;
   const speechOptions = a.req.options.map((id) => PHRASES[id]);
   let last: Judgement = { kind: "none", heard: "" };
+  let genuine = false;
+  let failed = false;
   let hard = false;
   audio.setListening(true);
   audio.play("micOn");
-  update({ status: "listening", heard: "", reading: false, wrongId: null });
-  a.stopListening = recognition.listen(
+  const stop = recognition.listen(
     {
-      onResult(alts) {
-        if (a.done) return;
+      onResult(alts, isFinal) {
+        if (!current() || tts.isSpeaking()) return;
         const j = judgeSpeech(alts, speechOptions);
         if (alts[0]) update({ heard: alts[0] });
         if (j.kind === "match" && accepted(j.id)) {
@@ -211,21 +220,44 @@ export function micPress() {
           return;
         }
         last = j;
+        if (isFinal) genuine = isGenuineMiss(alts[0] ?? "", isFinal, j);
       },
       onError(err) {
+        if (!current() || tts.isSpeaking()) return;
+        failed = true;
         if (HARD_ERRORS.has(err)) hard = true;
       },
       onEnd() {
+        if (!current() || tts.isSpeaking()) return;
+        a.session++;
         audio.setListening(false);
-        if (a.done) return;
         a.stopListening = null;
         audio.play("micOff");
-        miss(last, hard);
+        if (hard || (genuine && !failed)) miss(last, hard);
+        else update({ status: "ready", heard: "" });
       }
     },
     7000
   );
+  if (current()) a.stopListening = stop;
+  else stop();
 }
+
+/** Cancel only this recording, including a pending TTS shutdown. */
+export function cancelRecording() {
+  const a = active;
+  if (!a || a.done || getGame().prompt?.status !== "listening") return;
+  a.session++;
+  a.stopListening?.();
+  a.stopListening = null;
+  audio.setListening(false);
+  update({ status: "ready", heard: "", reading: false });
+}
+
+// Any new game speech invalidates the microphone before speech can be accepted.
+tts.onSpeakingChange((speaking) => {
+  if (speaking) cancelRecording();
+});
 
 function miss(j: Judgement, hard: boolean) {
   const p = getGame().prompt;
@@ -238,7 +270,6 @@ function miss(j: Judgement, hard: boolean) {
   const misses = p.misses + 1;
   audio.play("error");
   update({ status: j.kind === "unclear" ? "unclear" : "miss", misses, buttons: p.buttons || misses >= 3 });
-  if (misses === 2) void readSentences(p.id);
 }
 
 /** Tap / click / number key on a sentence. */
